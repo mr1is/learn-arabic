@@ -19,7 +19,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { DailyLesson } from "@/components/DailyLesson";
+import { arabicAudioFiles, arabicAudioUrls } from "../lib/arabicAudio";
 
 type VocabularyItem = {
   arabic: string;
@@ -493,12 +493,150 @@ function speakWithVoice(text: string, language: "en" | "ar", rate: number, gende
   }
 }
 
+// --- Embedded Arabic audio pack -------------------------------------------
+// Arabic pronunciation must not depend on the phone having an Arabic
+// text-to-speech voice: English worked on phones where Arabic was silent
+// because only an English voice was installed. Every Arabic text spoken in
+// the site has an embedded MP3 (see ../lib/arabicAudio); playback tries the
+// embedded file first (from the downloaded pack in Cache Storage when the
+// user saved it, otherwise straight from the site), then the device voice,
+// then an online Arabic voice for any text outside the pack.
+const ARABIC_AUDIO_CACHE = "arabic-audio-v1";
+let activeAudio: HTMLAudioElement | null = null;
+let activeAudioObjectUrl: string | null = null;
+
+function stopActiveAudio() {
+  if (activeAudio) {
+    activeAudio.pause();
+    activeAudio.removeAttribute("src");
+    activeAudio = null;
+  }
+  if (activeAudioObjectUrl) {
+    URL.revokeObjectURL(activeAudioObjectUrl);
+    activeAudioObjectUrl = null;
+  }
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+async function playAudioSource(src: string, rate: number, objectUrl?: string): Promise<boolean> {
+  stopActiveAudio();
+  const audio = new Audio(src);
+  audio.preload = "auto";
+  // Embedded files are recorded at a natural pace; the slower rates used
+  // for letters/examples map to a gentler playback speed without pitch shift.
+  audio.playbackRate = Math.min(1, Math.max(0.7, rate / 0.82));
+  (audio as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true;
+  activeAudio = audio;
+  activeAudioObjectUrl = objectUrl ?? null;
+  try {
+    await audio.play();
+    notifySpeech(null);
+    return true;
+  } catch {
+    if (activeAudio === audio) stopActiveAudio();
+    return false;
+  }
+}
+
+async function playEmbeddedArabic(file: string, rate: number): Promise<boolean> {
+  const url = `/audio/ar/${file}`;
+  // Prefer the copy the user downloaded into this site's storage on the
+  // phone, so pronunciation also works with no connection.
+  try {
+    if ("caches" in window) {
+      const cache = await window.caches.open(ARABIC_AUDIO_CACHE);
+      const cached = await cache.match(url);
+      if (cached) {
+        const blob = await cached.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        return playAudioSource(objectUrl, rate, objectUrl);
+      }
+    }
+  } catch {
+    // Cache Storage can be unavailable (private mode); fall through to network.
+  }
+  return playAudioSource(url, rate);
+}
+
+async function playOnlineArabic(text: string, rate: number): Promise<boolean> {
+  const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=${encodeURIComponent(text)}`;
+  return playAudioSource(url, rate);
+}
+
+function hasArabicDeviceVoice(): boolean | null {
+  const voices = refreshVoices();
+  if (!voices.length) return null;
+  return voices.some((voice) => voice.lang.toLowerCase().replace("_", "-").startsWith("ar"));
+}
+
+async function downloadArabicAudioPack(onProgress: (done: number, total: number) => void): Promise<number> {
+  if (!("caches" in window)) throw new Error("cache-storage-unavailable");
+  const cache = await window.caches.open(ARABIC_AUDIO_CACHE);
+  const urls = arabicAudioUrls;
+  let done = 0;
+  const batchSize = 8;
+  for (let index = 0; index < urls.length; index += batchSize) {
+    await Promise.all(
+      urls.slice(index, index + batchSize).map(async (url) => {
+        if (!(await cache.match(url))) await cache.add(url);
+        done += 1;
+        onProgress(done, urls.length);
+      }),
+    );
+  }
+  try {
+    window.localStorage.setItem("arabicAudioPackDownloaded", "1");
+  } catch {
+    // The cached files themselves are the record; storage flag is a hint.
+  }
+  return done;
+}
+
+async function countDownloadedArabicAudio(): Promise<number> {
+  if (!("caches" in window)) return 0;
+  try {
+    const cache = await window.caches.open(ARABIC_AUDIO_CACHE);
+    const keys = await cache.keys();
+    const paths = new Set(keys.map((request) => new URL(request.url).pathname));
+    return arabicAudioUrls.filter((url) => paths.has(url)).length;
+  } catch {
+    return 0;
+  }
+}
+
 function speakArabic(text: string, rate = 0.82, gender: VoiceGender = "female") {
-  speakWithVoice(text, "ar", rate, gender);
+  const file = arabicAudioFiles[text];
+  if (file) {
+    void playEmbeddedArabic(file, rate).then((played) => {
+      if (!played) {
+        // Embedded file unreachable (offline before downloading the pack):
+        // fall back to the device voice, then the online Arabic voice.
+        if (hasArabicDeviceVoice()) speakWithVoice(text, "ar", rate, gender);
+        else void playOnlineArabic(text, rate).then((online) => {
+          if (!online) notifySpeech("no-arabic-voice");
+        });
+      }
+    });
+    return;
+  }
+  // Text outside the embedded pack: device voice when present, otherwise
+  // the online Arabic voice, so Arabic is never silent for lack of a
+  // system voice while the phone is connected.
+  primeSpeechVoices();
+  if (hasArabicDeviceVoice()) {
+    speakWithVoice(text, "ar", rate, gender);
+  } else {
+    void playOnlineArabic(text, rate).then((played) => {
+      if (!played) speakWithVoice(text, "ar", rate, gender);
+    });
+  }
 }
 
 function speakText(text: string, language: "en" | "ar", rate = 0.82, gender: VoiceGender = "female") {
-  speakWithVoice(text, language, rate, gender);
+  if (language === "ar") speakArabic(text, rate, gender);
+  else speakWithVoice(text, language, rate, gender);
 }
 
 function SectionLabel({ eyebrow, children }: { eyebrow: string; children: ReactNode }) {
@@ -543,12 +681,46 @@ function Home() {
     if (typeof window !== "undefined") window.localStorage.setItem("voiceGender", gender);
   };
   const [speechNotice, setSpeechNotice] = useState<string | null>(null);
+  const [arabicVoiceAvailable, setArabicVoiceAvailable] = useState<boolean | null>(null);
+  const [audioPackState, setAudioPackState] = useState<"unknown" | "not-downloaded" | "downloading" | "downloaded" | "error">("unknown");
+  const [audioPackProgress, setAudioPackProgress] = useState(0);
+  const [audioPackDismissed, setAudioPackDismissed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try { return window.localStorage.getItem("arabicAudioPackDismissed") === "1"; } catch { return false; }
+  });
   useEffect(() => {
     primeSpeechVoices();
     const onNotice = (event: Event) => setSpeechNotice((event as CustomEvent<string | null>).detail);
     window.addEventListener(SPEECH_NOTICE_EVENT, onNotice);
-    return () => window.removeEventListener(SPEECH_NOTICE_EVENT, onNotice);
+    const updateVoice = () => setArabicVoiceAvailable(hasArabicDeviceVoice());
+    updateVoice();
+    const voiceTimer = window.setTimeout(updateVoice, 1500);
+    window.speechSynthesis?.addEventListener?.("voiceschanged", updateVoice);
+    void countDownloadedArabicAudio().then((count) => {
+      setAudioPackProgress(count);
+      setAudioPackState(count >= arabicAudioUrls.length ? "downloaded" : "not-downloaded");
+    });
+    return () => {
+      window.removeEventListener(SPEECH_NOTICE_EVENT, onNotice);
+      window.clearTimeout(voiceTimer);
+      window.speechSynthesis?.removeEventListener?.("voiceschanged", updateVoice);
+    };
   }, []);
+  const downloadAudioPack = async () => {
+    setAudioPackState("downloading");
+    setAudioPackProgress(0);
+    try {
+      await downloadArabicAudioPack((done) => setAudioPackProgress(done));
+      setAudioPackState("downloaded");
+      setSpeechNotice(null);
+    } catch {
+      setAudioPackState("error");
+    }
+  };
+  const dismissAudioPack = () => {
+    setAudioPackDismissed(true);
+    try { window.localStorage.setItem("arabicAudioPackDismissed", "1"); } catch { /* private mode */ }
+  };
   const saveProgress = (next: Partial<LearningProgress>) => {
     setProgressData((current) => {
       const updated = { ...current, ...next };
@@ -588,16 +760,33 @@ function Home() {
         <div className="flex items-center gap-2"><div className="language-switch" role="group" aria-label="Choose language"><button onClick={() => switchLanguage("en")} className={language === "en" ? "is-selected" : ""}>EN</button><button onClick={() => switchLanguage("ar")} className={language === "ar" ? "is-selected" : ""}>ع</button></div><button className="button-ghost hidden sm:flex" onClick={() => scrollTo("quiz", "Practice")}>{language === "ar" ? "ابدأ درسًا سريعًا" : "Start a quick lesson"} <ArrowLeft size={16} /></button><button className="icon-button md:hidden" onClick={() => setMobileMenuOpen((open) => !open)} aria-label={language === "ar" ? "فتح قائمة التنقل" : "Open navigation menu"} aria-expanded={mobileMenuOpen}>{mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}</button></div>
       </div>{mobileMenuOpen && <nav className="container border-t border-ink/10 bg-paper py-3 md:hidden" aria-label={language === "ar" ? "التنقل الرئيسي" : "Main navigation"}>{(language === "ar" ? [["top", "الرئيسية"], ["library", "المكتبة"], ["games", "الألعاب"], ["practice", "التدريب"], ["quiz", "الاختبار"]] : [["top", "Home"], ["library", "Library"], ["games", "Games"], ["practice", "Practice"], ["quiz", "Quiz"]]).map(([id, label]) => <button key={id} onClick={() => scrollTo(id, label)} className="block w-full rounded-xl px-4 py-3 text-right text-sm font-bold text-ink hover:bg-ink/5">{label}</button>)}</nav>}</header>
 
-      {speechNotice && <div role="alert" className="container pt-4"><div className="flex items-start justify-between gap-3 rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm font-bold leading-6 text-ink"><span>{language === "ar" ? "لا يوجد صوت عربي متاح على هذا الجهاز، فلا يمكن تشغيل النطق. ثبّت صوتاً عربياً من إعدادات تحويل النص إلى كلام في الجهاز ثم حاول مجدداً." : "No Arabic voice is available on this device, so pronunciation cannot play. Install an Arabic voice in your device text-to-speech settings, then try again."}</span><button className="icon-button shrink-0" onClick={() => setSpeechNotice(null)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={16} /></button></div></div>}
+      {speechNotice && <div role="alert" className="container pt-4"><div className="flex items-start justify-between gap-3 rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm font-bold leading-6 text-ink"><span>{language === "ar" ? "تعذّر تشغيل النطق العربي الآن. النطق مدمج في الموقع ولا يحتاج صوتاً عربياً في هاتفك: تحقق من الاتصال، أو نزّل الصوت العربي ليُحفظ داخل الموقع على هاتفك ويعمل دون اتصال." : "Arabic pronunciation could not play just now. It is embedded in this site and needs no Arabic voice on your phone: check your connection, or download the Arabic audio so it is saved inside this site on your phone and works offline."}</span><span className="flex shrink-0 items-center gap-2">{audioPackState !== "downloaded" && <button className="button-ghost" onClick={() => void downloadAudioPack()} disabled={audioPackState === "downloading"}>{audioPackState === "downloading" ? `${audioPackProgress}/${arabicAudioUrls.length}` : language === "ar" ? "تنزيل الصوت العربي" : "Download Arabic audio"}</button>}<button className="icon-button shrink-0" onClick={() => setSpeechNotice(null)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={16} /></button></span></div></div>}
+
+      {audioPackState !== "unknown" && !audioPackDismissed && (arabicVoiceAvailable === false || audioPackState !== "downloaded") && <div className="container pt-4"><div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sage/30 bg-sage/10 px-4 py-3 text-sm font-bold leading-6 text-ink"><span className="min-w-0 flex-1">{audioPackState === "downloaded" ? (language === "ar" ? "حُفظ الصوت العربي داخل الموقع على هاتفك، وسيعمل النطق دون اتصال." : "Arabic audio is saved inside this site on your phone, and pronunciation will work offline.") : language === "ar" ? "الصوت العربي مدمج في الموقع ويعمل حتى لو لم يوجد صوت عربي في هاتفك. نزّله ليُحفظ داخل الموقع على هاتفك ويعمل دون اتصال. ملاحظة: هذا لا يثبّت صوتاً في نظام الهاتف؛ لتثبيت صوت نظام افتح الإعدادات ← تحويل النص إلى كلام ← تثبيت بيانات الصوت العربي." : "Arabic audio is embedded in this site and works even if your phone has no Arabic voice. Download it to save it inside this site on your phone for offline use. Note: this does not install a system voice; for that, open Settings → Text-to-speech → install Arabic voice data."}{audioPackState === "error" && <span className="block text-coral">{language === "ar" ? "تعذّر التنزيل الآن، تحقق من الاتصال وحاول مجدداً." : "Download failed just now; check your connection and try again."}</span>}</span><span className="flex shrink-0 items-center gap-2">{audioPackState !== "downloaded" && <button className="button-primary" onClick={() => void downloadAudioPack()} disabled={audioPackState === "downloading"}>{audioPackState === "downloading" ? `${language === "ar" ? "جارٍ التنزيل" : "Downloading"} ${audioPackProgress}/${arabicAudioUrls.length}` : language === "ar" ? "تنزيل الصوت العربي" : "Download Arabic audio"}</button>}<button className="icon-button shrink-0" onClick={dismissAudioPack} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={16} /></button></span></div></div>}
 
       <main id="top"><section className="container relative pb-16 pt-10 sm:pb-24 sm:pt-16"><div className="hero-panel"><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><div className="absolute inset-y-0 left-0 hidden w-1/2 overflow-hidden rounded-l-[30px] lg:block"><div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,rgba(246,127,99,.22),transparent_33%),radial-gradient(circle_at_65%_70%,rgba(213,171,76,.18),transparent_35%)]" /><div className="calligraphy-art" aria-hidden="true"><span>أ</span><span>ل</span><span>ف</span></div><div className="absolute bottom-9 left-10 flex items-center gap-3 rounded-full border border-white/10 bg-white/10 px-4 py-2 text-xs font-bold text-paper/80 backdrop-blur-md"><Sparkles size={14} className="text-saffron" /> {language === "ar" ? "درس اليوم: التحيات" : "Today’s lesson: greetings"}</div></div><div className="relative z-10 max-w-xl px-6 py-12 sm:px-12 sm:py-16 lg:mr-auto lg:min-h-[470px] lg:max-w-[58%] lg:px-14 lg:py-20"><div className="mb-6 flex items-center gap-2 text-xs font-bold text-saffron"><span className="h-2 w-2 rounded-full bg-[#f59e0b] shadow-[0_0_0_4px_rgba(245,158,11,.18)]" /> {language === "ar" ? "خطوات صغيرة، تقدم حقيقي" : "Small steps, real progress"}</div><h1 className="font-display text-5xl font-extrabold leading-[1.03] tracking-tight text-paper sm:text-7xl">{language === "ar" ? <>العربية<br /><em>تبدأ من هنا.</em></> : <>Arabic<br /><em>starts here.</em></>}</h1><p className="mt-7 max-w-md text-base leading-8 text-paper/70 sm:text-lg">{language === "ar" ? "دروس قصيرة وكلمات واضحة وتدريب يساعدك على التحدث بالعربية بثقة — خطوة كل يوم." : "Short lessons, clear words, and practice that helps you speak Arabic with confidence — one step every day."}</p><div className="mt-9 flex flex-wrap items-center gap-3"><button className="button-primary" onClick={() => scrollTo("daily", "Home")}><PlayCircle size={18} />{language === "ar" ? "ابدأ درس اليوم" : "Start today’s lesson"}</button><button className="button-on-dark" onClick={() => scrollTo("library", "Library")}><BookOpen size={17} />{language === "ar" ? "استكشف المكتبة" : "Explore library"}</button></div><div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-bold text-paper/55"><span className="flex items-center gap-2"><CheckCircle2 size={15} className="text-sage" />{language === "ar" ? "بدون تسجيل" : "No sign-up"}</span><span className="flex items-center gap-2"><Zap size={15} className="text-saffron" />{language === "ar" ? "دروس لخمس دقائق" : "5-minute lessons"}</span><span className="flex items-center gap-2"><Globe2 size={15} className="text-coral" />{language === "ar" ? "للمبتدئين" : "For beginners"}</span></div></div></div><div className="mt-6 grid gap-4 sm:grid-cols-3"><div className="stat-card"><span className="stat-icon bg-coral/12 text-coral"><Flame size={18} /></span><div><strong>{progressData.reviewedWords > 0 ? "1" : "0"} {language === "ar" ? "يوم" : "day"}</strong><span>{language === "ar" ? "سلسلة التعلم" : "Current streak"}</span></div></div><div className="stat-card"><span className="stat-icon bg-saffron/18 text-[#9b761e]"><BookOpen size={18} /></span><div><strong>{progressData.reviewedWords}</strong><span>{language === "ar" ? "كلمات تمت مراجعتها" : "Words reviewed"}</span></div></div><div className="stat-card"><span className="stat-icon bg-sage/20 text-[#347764]"><Trophy size={18} /></span><div><strong>{progressData.bestQuizScore > 0 ? `${progressData.bestQuizScore}/${activeQuizQuestions.length}` : "—"}</strong><span>{language === "ar" ? "أفضل نتيجة اختبار" : "Best quiz score"}</span></div></div></div></section>
 
-        <DailyLesson
-          language={language}
-          vocabulary={vocabulary}
-          onSpeak={(text) => { speakArabic(text, 0.82, voiceGender); markWordReviewed(); }}
-          pronunciationFocus={(text) => getPronunciationFocus(text, language)}
-        />
+        <section id="daily" className="container scroll-mt-24 pb-20 sm:pb-28">
+          <SectionLabel eyebrow="Today’s mini lesson">{language === "ar" ? "درس اليوم: ست كلمات فقط" : "Today: just six words"}</SectionLabel>
+          <p className="mb-6 max-w-2xl text-sm leading-7 text-ink/60">{language === "ar" ? "مسار واحد بسيط بالفصحى المشكولة: استمع إلى الكلمات الست وانتبه لمخارج الحروف، ثم العب لعبة المطابقة، ثم اختبر نفسك بسؤال واحد في كل مرة." : "One simple path in fully vowelled Fusha: listen to the six words and notice each letter’s makhraj, play the matching game, then test yourself one question at a time."}</p>
+          <ol className="mb-8 grid gap-3 sm:grid-cols-3">
+            {[[language === "ar" ? "١ · استمع" : "1 · Listen", "daily"], [language === "ar" ? "٢ · العب" : "2 · Play", "games"], [language === "ar" ? "٣ · اختبر نفسك" : "3 · Test yourself", "quiz"]].map(([label, id]) => (
+              <li key={id}><button className="button-ghost w-full justify-center" onClick={() => scrollTo(id, "Home")}>{label}</button></li>
+            ))}
+          </ol>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {dailyLessonMeanings.map((meaning) => vocabulary.find((item) => item.meaning === meaning)).filter(Boolean).map((item) => item && (
+              <article key={item.arabic} className={`vocab-card color-${item.color}`}>
+                <div className="flex items-center justify-between gap-2"><span className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40">{item.category}</span><button className="audio-button" onClick={() => { speakArabic(item.arabic, 0.82, voiceGender); markWordReviewed(); }} aria-label={`Listen to ${item.arabic}`}><Volume2 size={16} /></button></div>
+                <p className="arabic-word mt-6">{item.arabic}</p>
+                <p className="mt-2 text-xs font-bold tracking-wide text-ink/48" dir="ltr">{item.transliteration}</p>
+                <p className="mt-3 font-bold text-ink">{item.meaning}</p>
+                <p className="mt-1 text-xs leading-6 text-ink/55">{item.example}</p>
+                <p className="mt-2 text-[11px] font-bold leading-5 text-ink/45">{getPronunciationFocus(item.arabic, language)}</p>
+              </article>
+            ))}
+          </div>
+        </section>
 
         <section id="library" className="container scroll-mt-24 pb-20 sm:pb-28"><SectionLabel eyebrow="01 / Learning library">{language === "ar" ? "الكلمات والحروف ببساطة" : "Words and letters, made simple"}</SectionLabel><div className="mb-8 flex flex-col gap-4 rounded-3xl border border-ink/10 bg-white/60 p-4 shadow-soft sm:flex-row sm:items-center sm:justify-between"><div className="flex rounded-2xl bg-ink/5 p-1" role="tablist" aria-label="Learning library"><button dir={language === "ar" ? "rtl" : "ltr"} onClick={() => setLibraryTab("words")} className={`library-tab ${libraryTab === "words" ? "is-active" : ""}`} role="tab" aria-selected={libraryTab === "words"}><BookOpen size={16} className="library-tab-icon" /><span>{language === "ar" ? "كلمات أساسية" : "Essential words"}</span></button><button dir={language === "ar" ? "rtl" : "ltr"} onClick={() => setLibraryTab("letters")} className={`library-tab ${libraryTab === "letters" ? "is-active" : ""}`} role="tab" aria-selected={libraryTab === "letters"}><span className="library-tab-letters">أ ب ت</span><span>{language === "ar" ? "الحروف والأصوات" : "Letters & sounds"}</span></button></div>{language === "ar" && <button onClick={() => switchLearningTarget(learningTarget === "arabic" ? "opposite" : "arabic")} className={`target-switch ${learningTarget === "arabic" ? "is-active" : ""}`}><Sparkles size={15} /> {learningTarget === "arabic" ? "العودة إلى تعليم الإنجليزية" : "تعليم العربية للأطفال"}</button>}{libraryTab === "words" && <label className="flex min-w-0 items-center gap-2 rounded-xl border border-ink/10 bg-paper px-3 py-2 text-sm"><Search size={16} className="text-ink/40" /><input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder={language === "ar" ? "ابحث عن كلمة..." : "Search words..."} className="min-w-0 bg-transparent outline-none placeholder:text-ink/35" aria-label={language === "ar" ? "البحث عن كلمات" : "Search words"} /></label>}<div className="flex items-center gap-1 rounded-xl border border-ink/10 bg-paper p-1 text-xs font-extrabold" role="group" aria-label={language === "ar" ? "اختيار نوع الصوت" : "Voice type"}><button type="button" onClick={() => toggleVoiceGender("female")} className={`rounded-lg px-3 py-1.5 transition-colors ${voiceGender === "female" ? "bg-coral text-white" : "text-ink/50"}`}>{language === "ar" ? "👩 امرأة" : "👩 Female"}</button><button type="button" onClick={() => toggleVoiceGender("male")} className={`rounded-lg px-3 py-1.5 transition-colors ${voiceGender === "male" ? "bg-coral text-white" : "text-ink/50"}`}>{language === "ar" ? "👨 رجل" : "👨 Male"}</button></div></div>
           {libraryTab === "words" ? <><div className="mb-5 flex gap-2 overflow-x-auto pb-1">{categories.map((item) => <button key={item} onClick={() => setCategory(item)} className={`category-filter ${category === item ? "is-active" : ""}`}>{language === "ar" && item !== "الكل" ? (categoryTranslations[item] ?? item) : item}</button>)}</div><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{filteredWords.map((item, index) => <article key={item.arabic} className={`vocab-card color-${item.color}`}><div className="flex items-center justify-between gap-2"><span className="mini-number">{String(index + 1).padStart(2, "0")}</span><button className="audio-button" onClick={() => { speakText(item.arabic, learningLanguage, 0.82, voiceGender); markWordReviewed(); }} aria-label={`Listen to ${item.arabic}`}><Volume2 size={16} /></button></div><div className="mt-8">{item.image && <p className="mb-2 text-4xl leading-none" aria-hidden="true">{item.image}</p>}<p className="arabic-word">{item.arabic}</p><p className="mt-2 text-xs font-bold tracking-wide text-ink/48" dir="ltr">{item.transliteration}</p></div><div className="mt-7 border-t border-ink/10 pt-4"><span className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40">{item.category}</span><p className="mt-1 font-bold text-ink">{item.meaning}</p><p className="mt-2 text-xs leading-6 text-ink/55">{item.example}</p><p className="mt-2 text-[11px] font-bold leading-5 text-ink/45">{getPronunciationFocus(learningLanguage === "ar" ? item.arabic : item.meaning, language)}</p></div></article>)}</div>{filteredWords.length === 0 && <div className="rounded-2xl bg-ink/5 p-8 text-center text-sm font-bold text-ink/55">No words found. Try another search.</div>}</> : <div className="grid gap-7 lg:grid-cols-[1.2fr_.8fr] lg:items-start"><div><div className="mb-4 flex items-center justify-between"><div><p className="text-sm font-extrabold text-ink">{learningLanguage === "ar" ? (language === "ar" ? "الحروف العربية الـ28 ومخارجها" : "The 28 Arabic letters and their makhraj") : (language === "ar" ? "الأبجدية الإنجليزية" : "The English alphabet")}</p><p className="mt-1 text-xs text-ink/50">{learningLanguage === "ar" ? (language === "ar" ? "اضغط على الحرف، واقرأ مخرجه، ثم استمع وكرر بالفصحى." : "Tap a letter, read its makhraj, then listen and repeat in Fusha.") : (language === "ar" ? "اضغط على الحرف ثم استمع وكرر." : "Tap a letter, then listen and repeat.")}</p></div><span className="rounded-full bg-sage/15 px-3 py-1 text-xs font-extrabold text-sage">{language === "ar" ? "مناسب للأطفال" : "Child-friendly"}</span></div><div className="grid grid-cols-4 gap-2 sm:grid-cols-7">{activeLetters.map((item) => <button key={item.letter} onClick={() => setSelectedLetter(item)} className={`letter-tile color-${item.color} ${selectedLetter.letter === item.letter ? "is-selected" : ""}`} aria-label={`Learn ${item.name}`}><span>{item.letter}</span><small>{item.name}</small></button>)}</div></div><article className={`letter-detail color-${selectedLetter.color}`}><div className="flex items-start justify-between gap-3"><div><p className="eyebrow mb-2">Letter of the moment</p><h3 className="font-display text-2xl font-extrabold text-ink">{selectedLetter.name}</h3></div><button className="audio-button large" onClick={() => speakText(selectedLetter.letter, learningLanguage, 0.68, voiceGender)} aria-label={`Hear ${selectedLetter.name}`}><Headphones size={19} /></button></div><div className="my-4 flex items-center gap-5"><span className="letter-big">{selectedLetter.letter}</span><div><p className="text-xs font-bold uppercase tracking-wider text-ink/45">Sound</p><p className="mt-1 text-lg font-extrabold text-ink">{selectedLetter.sound}</p></div></div>{learningLanguage === "ar" && arabicLetterMakhraj[selectedLetter.letter] && <p className="mb-4 rounded-2xl bg-white/65 p-4 text-sm font-bold leading-6 text-ink/70">{language === "ar" ? "مخرج الحرف: " : "Makhraj: "}{arabicLetterMakhraj[selectedLetter.letter][language]}</p>}<div className="rounded-2xl bg-white/65 p-4"><p className="text-xs font-bold text-ink/45">{language === "ar" ? "جرّب هذه الكلمة" : "Try this word"}</p><p className="mt-1 font-display text-3xl font-extrabold text-ink">{selectedLetter.example}</p><p className="text-sm font-bold text-ink/55">{selectedLetter.exampleMeaning}</p><button className="mt-3 flex items-center gap-2 text-xs font-extrabold text-sage" onClick={() => speakText(selectedLetter.example, learningLanguage, 0.7, voiceGender)}><Volume2 size={14} /> Hear the example</button></div></article></div>}
