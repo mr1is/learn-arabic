@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Calculator, Eraser, Palette, PawPrint, Share2, Volume2 } from "lucide-react";
+import { Calculator, Eraser, Palette, PawPrint, Share2, Undo2, Volume2 } from "lucide-react";
 
 type Lang = "ar" | "en";
 type Speak = (text: string) => void;
@@ -54,6 +54,12 @@ export function DrawingSection({ language }: { language: Lang }) {
   const [size, setSize] = useState(8);
   const [guide, setGuide] = useState(traceGuides[0]);
   const [fill, setFill] = useState<Record<string, string>>({});
+  const [history, setHistory] = useState<Array<{ canvas: string | null; fill: Record<string, string> }>>([]);
+
+  const snapshot = () => {
+    const canvas = canvasRef.current;
+    setHistory((h) => [...h.slice(-29), { canvas: canvas && canvas.width ? canvas.toDataURL() : null, fill }]);
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -62,7 +68,7 @@ export function DrawingSection({ language }: { language: Lang }) {
       const rect = canvas.getBoundingClientRect();
       const prev = canvas.width ? canvas.toDataURL() : null;
       canvas.width = Math.max(300, Math.floor(rect.width));
-      canvas.height = 340;
+      canvas.height = Math.max(260, Math.floor(rect.height));
       const ctx = canvas.getContext("2d");
       if (ctx && prev) {
         const img = new Image();
@@ -80,6 +86,7 @@ export function DrawingSection({ language }: { language: Lang }) {
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   };
   const start = (event: React.PointerEvent) => {
+    snapshot();
     drawing.current = true;
     last.current = pos(event);
     (event.target as HTMLElement).setPointerCapture(event.pointerId);
@@ -100,8 +107,25 @@ export function DrawingSection({ language }: { language: Lang }) {
     last.current = p;
   };
   const clear = () => {
+    snapshot();
     const canvas = canvasRef.current;
     canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+    setFill({});
+  };
+  const undo = () => {
+    const lastStep = history[history.length - 1];
+    if (!lastStep) return;
+    setHistory((h) => h.slice(0, -1));
+    setFill(lastStep.fill);
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (lastStep.canvas) {
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      img.src = lastStep.canvas;
+    }
   };
   const shapes: Array<[string, string]> = [
     ["star", "M50 5 L61 38 L96 38 L68 58 L78 92 L50 72 L22 92 L32 58 L4 38 L39 38 Z"],
@@ -130,19 +154,19 @@ export function DrawingSection({ language }: { language: Lang }) {
       </div>
 
       <div className="relative mt-4 overflow-hidden rounded-3xl border border-ink/10 bg-white shadow-soft">
-        <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center text-[240px] font-bold leading-none text-ink/8 select-none">{guide}</span>
-        <canvas ref={canvasRef} className="relative block h-[340px] w-full touch-none"
+        <span aria-hidden="true" style={{ color: "rgba(22,50,79,0.10)" }} className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 py-4 text-[min(46vw,190px)] font-bold leading-[1.25] select-none">{guide}</span>
+        <canvas ref={canvasRef} className="relative block h-[300px] w-full touch-none sm:h-[340px]"
           onPointerDown={start} onPointerMove={move} onPointerUp={() => { drawing.current = false; }} onPointerLeave={() => { drawing.current = false; }}
           aria-label={t(language, "لوحة الرسم", "Drawing board")} />
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t(language, "لون القلم", "Brush colour")}>
-          {brushColors.map((c) => (
-            <button key={c} type="button" onClick={() => setColor(c)} aria-label={c} aria-pressed={color === c}
-              className={`h-11 w-11 rounded-full border-4 transition ${color === c ? "border-ink scale-110" : "border-white shadow"}`} style={{ backgroundColor: c }} />
-          ))}
-        </div>
+      <div className="mt-3 flex w-full items-center gap-1.5" role="group" aria-label={t(language, "لون القلم", "Brush colour")}>
+        {brushColors.map((c) => (
+          <button key={c} type="button" onClick={() => setColor(c)} aria-label={c} aria-pressed={color === c}
+            className={`aspect-square max-h-10 flex-1 rounded-full border-[3px] transition ${color === c ? "border-ink scale-110" : "border-white shadow"}`} style={{ backgroundColor: c }} />
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2 pb-2">
         <div className="flex gap-2" role="group" aria-label={t(language, "حجم القلم", "Brush size")}>
           {[4, 8, 14].map((s) => (
             <button key={s} type="button" onClick={() => setSize(s)} aria-pressed={size === s}
@@ -151,13 +175,16 @@ export function DrawingSection({ language }: { language: Lang }) {
             </button>
           ))}
         </div>
-        <button type="button" onClick={clear} className="button-ghost"><Eraser size={16} /> {t(language, "امسح", "Clear")}</button>
+        <button type="button" onClick={undo} disabled={history.length === 0} className="button-ghost disabled:opacity-40">
+          <Undo2 size={16} /> {t(language, "تراجع خطوة", "Undo step")}
+        </button>
+        <button type="button" onClick={clear} className="button-ghost"><Eraser size={16} /> {t(language, "مسح الكل", "Clear all")}</button>
       </div>
 
       <h3 className="mt-10 font-display text-2xl font-bold text-ink">{t(language, "لوّن باللمس", "Tap to colour")}</h3>
       <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
         {shapes.map(([name, d]) => (
-          <button key={name} type="button" onClick={() => setFill((f) => ({ ...f, [name]: color }))}
+          <button key={name} type="button" onClick={() => { snapshot(); setFill((f) => ({ ...f, [name]: color })); }}
             className="rounded-3xl border border-ink/10 bg-white p-4 shadow-soft" aria-label={`${t(language, "لوّن", "Colour")} ${name}`}>
             <svg viewBox="0 0 100 100" className="mx-auto h-28 w-28">
               <path d={d} fill={fill[name] ?? "#ffffff"} stroke="#16324f" strokeWidth="3" strokeLinejoin="round" />
