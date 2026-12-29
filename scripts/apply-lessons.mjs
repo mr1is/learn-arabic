@@ -13,17 +13,15 @@ function apply() {
   if (!home.includes('from "@/components/DailyLesson"')) {
     if (!home.includes('} from "lucide-react";')) throw new Error("lucide import marker missing");
     home = home.replace('} from "lucide-react";', '} from "lucide-react";\nimport { DailyLesson } from "@/components/DailyLesson";');
-    const re = /\n[ \t]*<section[^>]*id="daily"[\s\S]*?(?=\n[ \t]*<section[^>]*id="library")/;
-    if (!re.test(home)) throw new Error("daily section regex not matched");
+    const re = /<section[^>]*id="daily"[\s\S]*?<\/section>/;
+    if (!re.test(home)) throw new Error("daily section not found");
     const component = [
-      '',
-      '        <DailyLesson',
+      '<DailyLesson',
       '          language={language}',
       '          vocabulary={vocabulary}',
       '          onSpeak={(text) => { speakArabic(text, 0.82, voiceGender); markWordReviewed(); }}',
       '          pronunciationFocus={(text) => getPronunciationFocus(text, language)}',
-      '        />',
-      ''
+      '        />'
     ].join("\n");
     home = home.replace(re, component);
     write("client/src/pages/Home.tsx", home);
