@@ -505,7 +505,7 @@ function speakWithVoice(text: string, language: "en" | "ar", rate: number, gende
 // embedded file first (from the downloaded pack in Cache Storage when the
 // user saved it, otherwise straight from the site), then the device voice,
 // then an online Arabic voice for any text outside the pack.
-const ARABIC_AUDIO_CACHE = "arabic-audio-v2";
+const ARABIC_AUDIO_CACHE = "arabic-audio-v3";
 let activeAudio: HTMLAudioElement | null = null;
 let activeAudioObjectUrl: string | null = null;
 
@@ -545,7 +545,7 @@ async function playAudioSource(src: string, rate: number, objectUrl?: string): P
 }
 
 async function playEmbeddedArabic(file: string, rate: number): Promise<boolean> {
-  const url = `/audio/ar/${file}?v=2`;
+  const url = `/audio/ar/${file}?v=3`;
   // Prefer the copy the user downloaded into this site's storage on the
   // phone, so pronunciation also works with no connection.
   try {

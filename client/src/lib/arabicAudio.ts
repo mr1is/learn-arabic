@@ -1,6 +1,7 @@
-// Embedded Arabic pronunciation pack (v2, regenerated 2026-12-30 with a
-// clear Saudi neural voice reading the voweled text exactly, letter names
-// spoken in full): one MP3 per spoken Arabic text in
+// Embedded Arabic pronunciation pack (v3: colours and animals regenerated
+// 2026-12-30 with a clearer Saudi female neural voice reading each voweled
+// name exactly, after the user reported some colour/animal names unclear;
+// the rest of the pack is the v2 clear Saudi voice, letter names in full): one MP3 per spoken Arabic text in
 // Home.tsx (daily lesson, library words, letters + examples, phrases, game).
 // Playback uses these files first, so Arabic works even when the phone has
 // no Arabic text-to-speech voice installed.
@@ -163,5 +164,5 @@ export const arabicAudioFiles: Record<string, string> = {
 };
 
 export const arabicAudioUrls: string[] = Array.from(
-  new Set(Object.values(arabicAudioFiles).map((file) => `/audio/ar/${file}?v=2`)),
+  new Set(Object.values(arabicAudioFiles).map((file) => `/audio/ar/${file}?v=3`)),
 );
