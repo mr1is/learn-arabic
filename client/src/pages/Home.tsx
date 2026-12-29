@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   BookOpen,
   Check,
   CircleHelp,
+  Download,
   Flame,
+  Globe,
   Headphones,
   Lightbulb,
   Menu,
@@ -647,6 +649,8 @@ function SectionLabel({ eyebrow, children }: { eyebrow: string; children: ReactN
   return <div className="mb-7 flex items-end justify-between gap-4"><div><p className="eyebrow mb-2">{eyebrow}</p><h2 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">{children}</h2></div><div className="hidden h-px flex-1 bg-ink/10 sm:block" /></div>;
 }
 
+type SectionTab = "today" | "letters" | "words" | "drawing" | "math" | "play" | "progress";
+
 function Home() {
   const [activeNav, setActiveNav] = useState(() => getInitialLanguage() === "ar" ? "الرئيسية" : "Home");
   const { theme, toggleTheme } = useTheme();
@@ -663,7 +667,7 @@ function Home() {
   const [libraryTab, setLibraryTab] = useState<"words" | "letters">("words");
   // One connected tab per job instead of one long page: today's lesson,
   // letters & makhraj, words & phrases, play & quiz, progress & settings.
-  const [activeTab, setActiveTab] = useState<"today" | "letters" | "words" | "drawing" | "math" | "play" | "progress">("today");
+  const [activeTab, setActiveTab] = useState<SectionTab>("today");
   const [searchTerm, setSearchTerm] = useState("");
   const [category, setCategory] = useState(() => getInitialLanguage() === "ar" ? "الكل" : "All");
   const [selectedLetter, setSelectedLetter] = useState<LetterItem>(() => getInitialLanguage() === "en" ? letters[0] : englishLetters[0]);
@@ -754,13 +758,60 @@ function Home() {
 
   const switchLanguage = (next: "en" | "ar") => { setLanguage(next); if (typeof window !== "undefined") window.localStorage.setItem("learningLanguage", next); setLearningTarget("opposite"); setQuizIndex(0); setSelectedAnswer(null); setCompleted(false); setCategory(next === "ar" ? "الكل" : "All"); setSelectedLetter(next === "en" ? letters[0] : englishLetters[0]); };
   const switchLearningTarget = (target: "opposite" | "arabic" | "english") => { setLearningTarget(target); setCategory(language === "ar" ? "الكل" : "All"); setSelectedLetter(target === "english" || (target === "opposite" && language === "ar") ? englishLetters[0] : letters[0]); setQuizIndex(0); setSelectedAnswer(null); setCompleted(false); };
+  // Phone/browser back must return home, not leave the app: the home
+  // chooser is the base history entry and exactly one section entry sits
+  // above it. Switching sections replaces that entry instead of stacking,
+  // so back from any section lands on home, and back from home is the
+  // natural exit. Forward after back reopens the section.
+  const languageRef = useRef(language);
+  languageRef.current = language;
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const url = window.location.pathname + window.location.search + window.location.hash;
+    const state = window.history.state as { alfBaa?: string; tab?: SectionTab } | null;
+    if (!state?.alfBaa) {
+      window.history.replaceState({ alfBaa: "home" }, "", url);
+    } else if (state.alfBaa === "section" && state.tab) {
+      // Refresh inside a section: restore it instead of flashing home.
+      setShowChooser(false);
+      setActiveTab(state.tab);
+      if (state.tab === "letters") setLibraryTab("letters");
+      if (state.tab === "words") setLibraryTab("words");
+      setActiveNav(state.tab);
+    }
+    const onPopState = (event: PopStateEvent) => {
+      const next = event.state as { alfBaa?: string; tab?: SectionTab } | null;
+      setMobileMenuOpen(false);
+      if (next?.alfBaa === "section" && next.tab) {
+        setShowChooser(false);
+        setActiveTab(next.tab);
+        if (next.tab === "letters") setLibraryTab("letters");
+        if (next.tab === "words") setLibraryTab("words");
+        setActiveNav(next.tab);
+      } else {
+        setShowChooser(true);
+        setActiveNav(languageRef.current === "ar" ? "الرئيسية" : "Home");
+      }
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
   const goHome = () => {
+    setMobileMenuOpen(false);
+    const state = typeof window !== "undefined"
+      ? (window.history.state as { alfBaa?: string } | null)
+      : null;
+    if (!showChooser && state?.alfBaa === "section") {
+      // Same path as the phone back button: popstate shows home.
+      window.history.back();
+      return;
+    }
     setShowChooser(true);
     setActiveNav(language === "ar" ? "الرئيسية" : "Home");
-    setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-  const goToTab = (tab: "today" | "letters" | "words" | "drawing" | "math" | "play" | "progress", label?: string) => {
+  const goToTab = (tab: SectionTab, label?: string) => {
     setShowChooser(false);
     setActiveTab(tab);
     if (tab === "letters") setLibraryTab("letters");
@@ -768,11 +819,23 @@ function Home() {
     setActiveNav(label ?? tab);
     setMobileMenuOpen(false);
     saveProgress({ lastSection: tab });
+    try {
+      const url = window.location.pathname + window.location.search + window.location.hash;
+      const state = window.history.state as { alfBaa?: string; tab?: SectionTab } | null;
+      if (state?.alfBaa === "section") {
+        if (state.tab !== tab) window.history.replaceState({ alfBaa: "section", tab }, "", url);
+      } else {
+        window.history.pushState({ alfBaa: "section", tab }, "", url);
+      }
+    } catch {
+      // History can be unavailable in rare embedded contexts; navigation
+      // inside the app still works without it.
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const scrollTo = (id: string, label: string) => {
     if (id === "top" || id === "home") { goHome(); return; }
-    const tabBySection: Record<string, "today" | "letters" | "words" | "drawing" | "math" | "play" | "progress"> = {
+    const tabBySection: Record<string, SectionTab> = {
       top: "today", daily: "today", today: "today",
       letters: "letters",
       library: libraryTab === "letters" ? "letters" : "words", words: "words", practice: "words",
@@ -782,7 +845,7 @@ function Home() {
     goToTab(tabBySection[id] ?? "today", label);
   };
   const hasProgress = progressData.reviewedWords > 0 || progressData.bestQuizScore > 0 || progressData.quizAttempts > 0;
-  const lastTab = (["today", "letters", "words", "drawing", "math", "play", "progress"].includes(progressData.lastSection) ? progressData.lastSection : "today") as "today" | "letters" | "words" | "drawing" | "math" | "play" | "progress";
+  const lastTab = (["today", "letters", "words", "drawing", "math", "play", "progress"].includes(progressData.lastSection) ? progressData.lastSection : "today") as SectionTab;
   const chooseLearning = (choice: "arabic" | "english" | "drawing" | "math" | "play") => {
     if (choice === "arabic") { switchLearningTarget("arabic"); goToTab("today", language === "ar" ? "العربية" : "Arabic"); return; }
     if (choice === "english") { switchLearningTarget("english"); goToTab("words", language === "ar" ? "الإنجليزية" : "English"); return; }
@@ -839,9 +902,20 @@ function Home() {
           <div className="chooser-grid">
             <button type="button" className="chooser-card chooser-arabic" onClick={() => chooseLearning("arabic")}><span className="chooser-icon" aria-hidden="true">أ ب</span><span className="chooser-card-title">{language === "ar" ? "العربية" : "Arabic"}</span></button>
             <button type="button" className="chooser-card chooser-english" onClick={() => chooseLearning("english")}><span className="chooser-icon" dir="ltr" aria-hidden="true">Aa</span><span className="chooser-card-title">{language === "ar" ? "الإنجليزية" : "English"}</span></button>
-            <button type="button" className="chooser-card chooser-drawing" onClick={() => chooseLearning("drawing")}><span className="chooser-icon" aria-hidden="true"><Palette size={34} /></span><span className="chooser-card-title">{language === "ar" ? "الرسم" : "Drawing"}</span></button>
-            <button type="button" className="chooser-card chooser-math" onClick={() => chooseLearning("math")}><span className="chooser-icon" aria-hidden="true"><Calculator size={34} /></span><span className="chooser-card-title">{language === "ar" ? "الحساب" : "Maths"}</span></button>
-            <button type="button" className="chooser-card chooser-play" onClick={() => chooseLearning("play")}><span className="chooser-icon" aria-hidden="true"><Sparkles size={34} /></span><span className="chooser-card-title">{language === "ar" ? "اللعب" : "Play"}</span></button>
+            <button type="button" className="chooser-card chooser-today" onClick={() => { switchLearningTarget("arabic"); goToTab("today", language === "ar" ? "درس اليوم" : "Today’s lesson"); }}><span className="chooser-icon" aria-hidden="true"><PlayCircle size={30} /></span><span className="chooser-card-title">{language === "ar" ? "درس اليوم" : "Today’s lesson"}</span></button>
+            <button type="button" className="chooser-card chooser-letters" onClick={() => goToTab("letters", language === "ar" ? "الحروف ومخارجها" : "Letters")}><span className="chooser-icon" aria-hidden="true">أ ب ت</span><span className="chooser-card-title">{language === "ar" ? "الحروف ومخارجها" : "Letters"}</span></button>
+            <button type="button" className="chooser-card chooser-words" onClick={() => goToTab("words", language === "ar" ? "الكلمات والعبارات" : "Words")}><span className="chooser-icon" aria-hidden="true"><BookOpen size={30} /></span><span className="chooser-card-title">{language === "ar" ? "الكلمات والعبارات" : "Words & phrases"}</span></button>
+            <button type="button" className="chooser-card chooser-drawing" onClick={() => chooseLearning("drawing")}><span className="chooser-icon" aria-hidden="true"><Palette size={30} /></span><span className="chooser-card-title">{language === "ar" ? "الرسم" : "Drawing"}</span></button>
+            <button type="button" className="chooser-card chooser-math" onClick={() => chooseLearning("math")}><span className="chooser-icon" aria-hidden="true"><Calculator size={30} /></span><span className="chooser-card-title">{language === "ar" ? "الحساب" : "Maths"}</span></button>
+            <button type="button" className="chooser-card chooser-play" onClick={() => chooseLearning("play")}><span className="chooser-icon" aria-hidden="true"><Sparkles size={30} /></span><span className="chooser-card-title">{language === "ar" ? "اللعب والاختبار" : "Play & quiz"}</span></button>
+            <button type="button" className="chooser-card chooser-progress" onClick={() => goToTab("progress", language === "ar" ? "التقدم والإعدادات" : "Progress")}><span className="chooser-icon" aria-hidden="true"><Trophy size={30} /></span><span className="chooser-card-title">{language === "ar" ? "التقدم والإعدادات" : "Progress & settings"}</span></button>
+          </div>
+          <p className="chooser-tools-label">{language === "ar" ? "المهمات والرئيسيات" : "Main tasks & tools"}</p>
+          <div className="chooser-tools">
+            <button type="button" className="chooser-tool" onClick={() => void downloadAudioPack()} disabled={audioPackState === "downloading" || audioPackState === "downloaded"} aria-label={language === "ar" ? "تنزيل الصوت العربي وحفظه على الهاتف" : "Download Arabic audio and save it on your phone"}><Download size={18} /><span>{audioPackState === "downloaded" ? (language === "ar" ? "الصوت العربي محفوظ ✓" : "Arabic audio saved ✓") : audioPackState === "downloading" ? `${language === "ar" ? "جارٍ التنزيل" : "Downloading"} ${audioPackProgress}/${arabicAudioUrls.length}` : language === "ar" ? "تنزيل الصوت العربي" : "Download Arabic audio"}</span></button>
+            <ShareAppButton language={language} className="chooser-tool" showLabel />
+            <button type="button" className="chooser-tool" onClick={toggleTheme} aria-pressed={theme === "dark"}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}<span>{language === "ar" ? (theme === "dark" ? "الوضع النهاري" : "الوضع الليلي") : theme === "dark" ? "Light mode" : "Dark mode"}</span></button>
+            <button type="button" className="chooser-tool" onClick={() => switchLanguage(language === "ar" ? "en" : "ar")} aria-label={language === "ar" ? "لغة الواجهة: التبديل إلى الإنجليزية" : "Interface language: switch to Arabic"}><Globe size={18} /><span>{language === "ar" ? "اللغة · English" : "Language · العربية"}</span></button>
           </div>
         </section> : <>{activeTab === "today" && <><div className="pt-8 sm:pt-12"><DailyLesson
           language={language}

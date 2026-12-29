@@ -8,7 +8,7 @@ const t = (language: Lang, ar: string, en: string) => (language === "ar" ? ar : 
 
 /* ---------------- Share ---------------- */
 
-export function ShareAppButton({ language }: { language: Lang }) {
+export function ShareAppButton({ language, className = "button-ghost", showLabel = false }: { language: Lang; className?: string; showLabel?: boolean }) {
   const [copied, setCopied] = useState(false);
   const share = async () => {
     const url = "https://learn-arabic-brown.vercel.app";
@@ -34,9 +34,9 @@ export function ShareAppButton({ language }: { language: Lang }) {
     }
   };
   return (
-    <button type="button" onClick={share} className="button-ghost" aria-label={t(language, "مشاركة التطبيق", "Share the app")}>
-      <Share2 size={16} />
-      <span className="hidden sm:inline">{copied ? t(language, "نُسخ الرابط ✓", "Link copied ✓") : t(language, "مشاركة التطبيق", "Share app")}</span>
+    <button type="button" onClick={share} className={className} aria-label={t(language, "مشاركة التطبيق", "Share the app")}>
+      <Share2 size={showLabel ? 18 : 16} />
+      <span className={showLabel ? undefined : "hidden sm:inline"}>{copied ? t(language, "نُسخ الرابط ✓", "Link copied ✓") : t(language, "مشاركة التطبيق", "Share app")}</span>
     </button>
   );
 }
