@@ -11,23 +11,21 @@ const write = (rel, text) => fs.writeFileSync(p(rel), text);
 function apply() {
   let home = read("client/src/pages/Home.tsx");
   if (!home.includes('from "@/components/DailyLesson"')) {
-    const marker = '} from "lucide-react";';
-    if (!home.includes(marker)) throw new Error("lucide import marker missing");
-    home = home.replace(marker, marker + '\nimport { DailyLesson } from "@/components/DailyLesson";');
-    const start = home.indexOf('        <section id="daily"');
-    const end = home.indexOf('        <section id="library"', start);
-    if (start === -1 || end === -1) throw new Error("daily section markers missing");
+    if (!home.includes('} from "lucide-react";')) throw new Error("lucide import marker missing");
+    home = home.replace('} from "lucide-react";', '} from "lucide-react";\nimport { DailyLesson } from "@/components/DailyLesson";');
+    const re = /\n[ \t]*<section[^>]*id="daily"[\s\S]*?(?=\n[ \t]*<section[^>]*id="library")/;
+    if (!re.test(home)) throw new Error("daily section regex not matched");
     const component = [
+      '',
       '        <DailyLesson',
       '          language={language}',
       '          vocabulary={vocabulary}',
       '          onSpeak={(text) => { speakArabic(text, 0.82, voiceGender); markWordReviewed(); }}',
       '          pronunciationFocus={(text) => getPronunciationFocus(text, language)}',
       '        />',
-      '',
       ''
     ].join("\n");
-    home = home.slice(0, start) + component + home.slice(end);
+    home = home.replace(re, component);
     write("client/src/pages/Home.tsx", home);
   }
   let plan = read("docs/DEVELOPMENT-PLAN.md").replace("بحيث النطاق والمسار", "بحسب النطاق والمسار");
@@ -46,7 +44,12 @@ function push() {
   console.log(status || "(no changes)");
   if (!status.trim()) return;
   execSync("git commit -m 'Wire DailyLesson into Home (lessons easiest-first with review)'", { cwd: root, stdio: "inherit" });
-  execSync("git push origin HEAD:feat/merge-alf-baa-simplify", { cwd: root, stdio: "inherit" });
+  try {
+    execSync("git push origin HEAD:feat/merge-alf-baa-simplify", { cwd: root, stdio: "inherit" });
+  } catch {
+    execSync("git pull --rebase origin feat/merge-alf-baa-simplify", { cwd: root, stdio: "inherit" });
+    execSync("git push origin HEAD:feat/merge-alf-baa-simplify", { cwd: root, stdio: "inherit" });
+  }
 }
 
 if (mode === "--apply") apply();
