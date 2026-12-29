@@ -10,6 +10,8 @@ import {
   Headphones,
   Lightbulb,
   Menu,
+  Moon,
+  Sun,
   Calculator,
   Palette,
   PlayCircle,
@@ -24,6 +26,7 @@ import {
 import { DailyLesson } from "@/components/DailyLesson";
 import { ColorsAnimalsSection, DrawingSection, MathSection, ShareAppButton } from "@/components/KidsSections";
 import { arabicAudioFiles, arabicAudioUrls } from "../lib/arabicAudio";
+import { useTheme } from "../contexts/ThemeContext";
 
 type VocabularyItem = {
   arabic: string;
@@ -126,7 +129,7 @@ const vocabulary: VocabularyItem[] = [
   { arabic: "دُبّ", transliteration: "Dubb", meaning: "Bear", example: "الدُّبُّ كَبِيرٌ وَقَوِيٌّ.", category: "Animals", color: "coral" , image: "🐻" },
   { arabic: "نَمِر", transliteration: "Namir", meaning: "Tiger", example: "النَّمِرُ سَرِيعٌ جِدًّا.", category: "Animals", color: "gold" , image: "🐯" },
   { arabic: "فَأْر", transliteration: "Fa'r", meaning: "Mouse", example: "الْفَأْرُ صَغِيرٌ وَسَرِيعٌ.", category: "Animals", color: "sage" , image: "🐭" },
-  { arabic: "ثَعْبَان", transliteration: "Thu'baan", meaning: "Snake", example: "الثُّعْبَانُ يَزْحَفُ عَلَى الْأَرْضِ.", category: "Animals", color: "blue" , image: "🐍" },
+  { arabic: "ثُعْبَان", transliteration: "Thu'baan", meaning: "Snake", example: "الثُّعْبَانُ يَزْحَفُ عَلَى الْأَرْضِ.", category: "Animals", color: "blue" , image: "🐍" },
   { arabic: "سُلَحْفَاة", transliteration: "Sulahfah", meaning: "Turtle", example: "السُّلَحْفَاةُ تَمْشِي بِبُطْءٍ.", category: "Animals", color: "coral" , image: "🐢" },
   { arabic: "ضِفْدَع", transliteration: "Difda'", meaning: "Frog", example: "الضِّفْدَعُ يَقْفِزُ عَالِيًا.", category: "Animals", color: "gold" , image: "🐸" },
   { arabic: "حِمَار", transliteration: "Himaar", meaning: "Donkey", example: "الْحِمَارُ يَحْمِلُ الْأَغْرَاضَ.", category: "Animals", color: "sage" , image: "🫏" },
@@ -218,7 +221,7 @@ const englishVocabulary: VocabularyItem[] = [
   { arabic: "Bear", transliteration: "Bear", meaning: "دُبّ", example: "The bear is big and strong.", category: "Animals", color: "coral" , image: "🐻" },
   { arabic: "Tiger", transliteration: "Tiger", meaning: "نَمِر", example: "The tiger is very fast.", category: "Animals", color: "gold" , image: "🐯" },
   { arabic: "Mouse", transliteration: "Mouse", meaning: "فَأْر", example: "The mouse is small and quick.", category: "Animals", color: "sage" , image: "🐭" },
-  { arabic: "Snake", transliteration: "Snake", meaning: "ثَعْبَان", example: "The snake crawls on the ground.", category: "Animals", color: "blue" , image: "🐍" },
+  { arabic: "Snake", transliteration: "Snake", meaning: "ثُعْبَان", example: "The snake crawls on the ground.", category: "Animals", color: "blue" , image: "🐍" },
   { arabic: "Turtle", transliteration: "Turtle", meaning: "سُلَحْفَاة", example: "The turtle walks slowly.", category: "Animals", color: "coral" , image: "🐢" },
   { arabic: "Frog", transliteration: "Frog", meaning: "ضِفْدَع", example: "The frog jumps high.", category: "Animals", color: "gold" , image: "🐸" },
   { arabic: "Donkey", transliteration: "Donkey", meaning: "حِمَار", example: "The donkey carries the load.", category: "Animals", color: "sage" , image: "🫏" },
@@ -505,7 +508,7 @@ function speakWithVoice(text: string, language: "en" | "ar", rate: number, gende
 // embedded file first (from the downloaded pack in Cache Storage when the
 // user saved it, otherwise straight from the site), then the device voice,
 // then an online Arabic voice for any text outside the pack.
-const ARABIC_AUDIO_CACHE = "arabic-audio-v4";
+const ARABIC_AUDIO_CACHE = "arabic-audio-v5";
 let activeAudio: HTMLAudioElement | null = null;
 let activeAudioObjectUrl: string | null = null;
 
@@ -545,7 +548,7 @@ async function playAudioSource(src: string, rate: number, objectUrl?: string): P
 }
 
 async function playEmbeddedArabic(file: string, rate: number): Promise<boolean> {
-  const url = `/audio/ar/${file}?v=4`;
+  const url = `/audio/ar/${file}?v=5`;
   // Prefer the copy the user downloaded into this site's storage on the
   // phone, so pronunciation also works with no connection.
   try {
@@ -649,6 +652,7 @@ function SectionLabel({ eyebrow, children }: { eyebrow: string; children: ReactN
 
 function Home() {
   const [activeNav, setActiveNav] = useState(() => getInitialLanguage() === "ar" ? "الرئيسية" : "Home");
+  const { theme, toggleTheme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [language, setLanguage] = useState<InterfaceLanguage>(getInitialLanguage);
   useEffect(() => {
@@ -782,7 +786,7 @@ function Home() {
       <header className="sticky top-0 z-40 border-b border-ink/10 bg-paper/90 backdrop-blur-xl"><div className="container flex h-[74px] items-center justify-between gap-6">
         <button className="flex items-center gap-3 text-right" onClick={() => scrollTo("top", "Home")} aria-label="Back to home"><span className="brand-logo"><img className="brand-icon-image" src="/icon-192.png" alt="ألف باء" /><span><span className="brand-wordmark">ألف باء</span><span className="brand-subtitle block" dir="ltr">Arabic for Beginners</span></span></span></button>
         <nav className="hidden items-center gap-7 text-sm font-bold text-ink/55 md:flex" aria-label="Main navigation">{(language === "ar" ? [["today", "درس اليوم"], ["letters", "الحروف"], ["words", "الكلمات"], ["drawing", "الرسم"], ["math", "الحساب"], ["play", "اللعب والاختبار"], ["progress", "التقدم"]] : [["today", "Today"], ["letters", "Letters"], ["words", "Words"], ["drawing", "Drawing"], ["math", "Maths"], ["play", "Play & quiz"], ["progress", "Progress"]]).map(([id, label]) => <button key={label} onClick={() => scrollTo(id, label)} className={`nav-link ${activeNav === label ? "is-active" : ""}`}>{label}</button>)}</nav>
-        <div className="flex items-center gap-2"><ShareAppButton language={language} /><div className="language-switch" role="group" aria-label="Choose language"><button onClick={() => switchLanguage("en")} className={language === "en" ? "is-selected" : ""}>EN</button><button onClick={() => switchLanguage("ar")} className={language === "ar" ? "is-selected" : ""}>ع</button></div><button className="button-ghost hidden sm:flex" onClick={() => scrollTo("quiz", "Practice")}>{language === "ar" ? "ابدأ درسًا سريعًا" : "Start a quick lesson"} <ArrowLeft size={16} /></button><button className="icon-button md:hidden" onClick={() => setMobileMenuOpen((open) => !open)} aria-label={language === "ar" ? "فتح قائمة التنقل" : "Open navigation menu"} aria-expanded={mobileMenuOpen}>{mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}</button></div>
+        <div className="flex items-center gap-2"><button type="button" onClick={toggleTheme} className="icon-button" aria-label={language === "ar" ? (theme === "dark" ? "الوضع النهاري" : "الوضع الليلي") : (theme === "dark" ? "Light mode" : "Dark mode")} aria-pressed={theme === "dark"}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button><ShareAppButton language={language} /><div className="language-switch" role="group" aria-label="Choose language"><button onClick={() => switchLanguage("en")} className={language === "en" ? "is-selected" : ""}>EN</button><button onClick={() => switchLanguage("ar")} className={language === "ar" ? "is-selected" : ""}>ع</button></div><button className="button-ghost hidden sm:flex" onClick={() => scrollTo("quiz", "Practice")}>{language === "ar" ? "ابدأ درسًا سريعًا" : "Start a quick lesson"} <ArrowLeft size={16} /></button><button className="icon-button md:hidden" onClick={() => setMobileMenuOpen((open) => !open)} aria-label={language === "ar" ? "فتح قائمة التنقل" : "Open navigation menu"} aria-expanded={mobileMenuOpen}>{mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}</button></div>
       </div>{mobileMenuOpen && <nav className="container border-t border-ink/10 bg-paper py-3 md:hidden" aria-label={language === "ar" ? "التنقل الرئيسي" : "Main navigation"}>{(language === "ar" ? [["today", "درس اليوم"], ["letters", "الحروف ومخارجها"], ["words", "الكلمات والعبارات"], ["drawing", "تعلّم الرسم"], ["math", "تعلّم الحساب"], ["play", "اللعب والاختبار"], ["progress", "التقدم والإعدادات"]] : [["today", "Today’s lesson"], ["letters", "Letters & makhraj"], ["words", "Words & phrases"], ["play", "Play & quiz"], ["progress", "Progress & settings"]]).map(([id, label]) => <button key={id} onClick={() => scrollTo(id, label)} className="block w-full rounded-xl px-4 py-3 text-right text-sm font-bold text-ink hover:bg-ink/5">{label}</button>)}</nav>}</header>
 
       {speechNotice && <div role="alert" className="container pt-4"><div className="flex items-start justify-between gap-3 rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm font-bold leading-6 text-ink"><span>{language === "ar" ? "تعذّر تشغيل النطق العربي الآن. النطق مدمج في الموقع ولا يحتاج صوتاً عربياً في هاتفك: تحقق من الاتصال، أو نزّل الصوت العربي ليُحفظ داخل الموقع على هاتفك ويعمل دون اتصال." : "Arabic pronunciation could not play just now. It is embedded in this site and needs no Arabic voice on your phone: check your connection, or download the Arabic audio so it is saved inside this site on your phone and works offline."}</span><span className="flex shrink-0 items-center gap-2">{audioPackState !== "downloaded" && <button className="button-ghost" onClick={() => void downloadAudioPack()} disabled={audioPackState === "downloading"}>{audioPackState === "downloading" ? `${audioPackProgress}/${arabicAudioUrls.length}` : language === "ar" ? "تنزيل الصوت العربي" : "Download Arabic audio"}</button>}<button className="icon-button shrink-0" onClick={() => setSpeechNotice(null)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={16} /></button></span></div></div>}

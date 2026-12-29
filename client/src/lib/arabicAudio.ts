@@ -1,4 +1,6 @@
-// Embedded Arabic pronunciation pack (v4: words ending in taa marbuta
+// Embedded Arabic pronunciation pack (v5: fa'r, thu'ban (correct damma
+// vocalization), dhi'b, banafsaji and similar hamza/shadda/nisba-ya words
+// regenerated with tanween damma so endings are heard in full; v4: words ending in taa marbuta
 // regenerated 2026-12-30 with tanween damma so the final ة is pronounced
 // as a full t instead of the pausal h that sounded cut off; v3 colours and
 // animals and the v2 clear Saudi voice otherwise unchanged): one MP3 per spoken Arabic text in
@@ -65,7 +67,7 @@ export const arabicAudioFiles: Record<string, string> = {
   "دُبّ": "610a6afa4fed.mp3",
   "نَمِر": "396d825eefb2.mp3",
   "فَأْر": "912f0db4cf84.mp3",
-  "ثَعْبَان": "3ec310af0ad4.mp3",
+  "ثُعْبَان": "3ec310af0ad4.mp3",
   "سُلَحْفَاة": "193a6fb01d87.mp3",
   "ضِفْدَع": "098733341ba6.mp3",
   "حِمَار": "105fa176dfb4.mp3",
@@ -164,5 +166,5 @@ export const arabicAudioFiles: Record<string, string> = {
 };
 
 export const arabicAudioUrls: string[] = Array.from(
-  new Set(Object.values(arabicAudioFiles).map((file) => `/audio/ar/${file}?v=4`)),
+  new Set(Object.values(arabicAudioFiles).map((file) => `/audio/ar/${file}?v=5`)),
 );
