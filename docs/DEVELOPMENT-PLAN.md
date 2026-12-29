@@ -31,5 +31,5 @@
 - النطق الصوتي يفضّل أصوات العربية الفصيحة (ar-SA ثم ar-EG) ويؤخر الصوت الكويتي إن وُجد.
 
 ## المرحلة 5 — بعد اعتماد ما سبق
-- قرار منفذ: تحويل رابط ألف باء القديم (`https://alf-baa-arabic.vercel.app`) تحويلاً دائماً إلى الموقع الموحد (`https://learn-arabic-brown.vercel.app`) بدل الأرشفة؛ القاعدة في `vercel.json` هنا (بحيث النطاق والمسار `/alf-baa`) وفي `alf-baa-arabic/vercel.json`.
+- قرار منفذ: تحويل رابط ألف باء القديم (`https://alf-baa-arabic.vercel.app`) تحويلاً دائماً إلى الموقع الموحد (`https://learn-arabic-brown.vercel.app`) بدل الأرشفة؛ القاعدة في `vercel.json` هنا (بحسب النطاق والمسار `/alf-baa`) وفي `alf-baa-arabic/vercel.json`.
 - قياس بسيط: كم متعلماً يكمل درس اليوم، وأين يتوقف.
