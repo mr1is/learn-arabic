@@ -415,3 +415,50 @@ button:active:not(:disabled) { filter: brightness(.86); }
 .dark .bg-white\/60, .dark .bg-white\/65, .dark .bg-white\/70 { background: rgba(18,41,74,.88); }
 .dark .trace-guide { color: rgba(243,234,210,.16) !important; }
 .dark input { background: #12294a; color: #f3ead2; }
+
+/* Simple home chooser: one clear question, big cards, nothing else first */
+.chooser-wrap { max-width: 880px; padding-top: 2rem; padding-bottom: 3rem; text-align: center; }
+.chooser-title { font-family: 'Amiri', 'Inter', serif; font-size: clamp(2rem, 8vw, 3.4rem); font-weight: 800; line-height: 1.15; color: var(--ink); }
+[dir="ltr"] .chooser-title { font-family: 'Inter', system-ui, sans-serif; }
+.chooser-subtitle { margin-top: .4rem; font-size: 1.05rem; font-weight: 800; color: rgba(11,45,89,.62); }
+.chooser-continue { display: inline-flex; align-items: center; gap: .5rem; margin-top: 1.1rem; min-height: 52px; border-radius: 999px; padding: .8rem 1.4rem; background: #0b2d59; color: #ffffff; font-size: 1rem; font-weight: 800; box-shadow: 0 10px 22px rgba(11,45,89,.22); transition: transform 160ms ease, filter 160ms ease; }
+.chooser-continue:hover { transform: translateY(-2px); }
+.chooser-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; margin-top: 1.6rem; }
+.chooser-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; min-height: 138px; border: 2px solid transparent; border-radius: 26px; padding: 1.1rem .8rem; color: #0b2d59; box-shadow: 0 10px 24px rgba(11,45,89,.08); transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
+.chooser-card:hover { transform: translateY(-3px); border-color: rgba(11,45,89,.35); box-shadow: 0 16px 32px rgba(11,45,89,.14); }
+.chooser-card:active { filter: brightness(.86); transform: scale(.98); }
+.chooser-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; background: rgba(255,255,255,.75); font-family: 'Amiri', serif; font-size: 1.7rem; font-weight: 800; line-height: 1; }
+.chooser-card-title { font-size: 1.45rem; font-weight: 800; line-height: 1.2; }
+.chooser-card-sub { font-size: .85rem; font-weight: 700; color: rgba(11,45,89,.62); }
+.chooser-arabic { background: linear-gradient(145deg, #dbeafe, #eff6ff); }
+.chooser-english { background: linear-gradient(145deg, #fef3c7, #fffbeb); }
+.chooser-drawing { background: linear-gradient(145deg, #fce7f3, #fdf2f8); }
+.chooser-math { background: linear-gradient(145deg, #d1fae5, #ecfdf5); }
+.chooser-play { grid-column: span 2; min-height: 118px; background: linear-gradient(145deg, #ede9fe, #f5f3ff); }
+@media (min-width: 640px) {
+  .chooser-wrap { padding-top: 3.5rem; }
+  .chooser-grid { gap: 1.1rem; }
+  .chooser-card { min-height: 168px; }
+  .chooser-play { min-height: 138px; }
+}
+.dark .chooser-title { color: #f3ead2; }
+.dark .chooser-subtitle { color: rgba(243,234,210,.66); }
+.dark .chooser-continue { background: #d97706; }
+.dark .chooser-card { color: #f3ead2; box-shadow: 0 10px 24px rgba(0,0,0,.25); }
+.dark .chooser-card-sub { color: rgba(243,234,210,.66); }
+.dark .chooser-icon { background: rgba(255,255,255,.12); }
+.dark .chooser-arabic { background: linear-gradient(145deg, #163a63, #12294a); }
+.dark .chooser-english { background: linear-gradient(145deg, #4a3a12, #2e270f); }
+.dark .chooser-drawing { background: linear-gradient(145deg, #4a1f38, #33162a); }
+.dark .chooser-math { background: linear-gradient(145deg, #123f31, #0f2e25); }
+.dark .chooser-play { background: linear-gradient(145deg, #33245e, #241a45); }
+
+/* Letters: tap speaks in place; selected letter is clearly darker */
+.letter-tile.is-selected { background: #0b2d59; border-color: #0b2d59; color: #ffffff; box-shadow: 0 10px 22px rgba(11,45,89,.28); }
+.letter-tile.is-selected small { color: rgba(255,255,255,.75); }
+.letter-tile:active { filter: brightness(.86); }
+.dark .letter-tile.is-selected { background: #b45309; border-color: #b45309; color: #ffffff; }
+.related-word { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 58px; border: 1px solid rgba(11,45,89,.12); border-radius: 16px; padding: .65rem .9rem; background: rgba(255,255,255,.72); color: #0b2d59; transition: transform 160ms ease, filter 160ms ease, border-color 160ms ease; }
+.related-word:hover { transform: translateY(-2px); border-color: rgba(14,156,220,.5); }
+.related-word:active { filter: brightness(.86); transform: scale(.98); }
+.dark .related-word { background: rgba(18,41,74,.88); border-color: rgba(243,234,210,.14); color: #f3ead2; }
