@@ -1,5 +1,28 @@
 {
   "framework": "vite",
   "buildCommand": "vite build",
-  "outputDirectory": "dist/public"
+  "outputDirectory": "dist/public",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "alf-baa-arabic.vercel.app"
+        }
+      ],
+      "destination": "https://learn-arabic-brown.vercel.app/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/alf-baa",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/alf-baa/:path*",
+      "destination": "/",
+      "permanent": true
+    }
+  ]
 }
