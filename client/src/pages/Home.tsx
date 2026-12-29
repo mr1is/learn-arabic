@@ -387,52 +387,117 @@ type VoiceGender = "male" | "female";
 const femaleVoiceHints = ["female", "woman", "zira", "samantha", "salma", "hoda", "laila", "fatima", "amira", "hala"];
 const maleVoiceHints = ["male", "man", "david", "majed", "maged", "tarik", "yousef", "hamed", "fred", "daniel", "khalid"];
 
-function pickVoiceForLanguage(language: "en" | "ar", gender: VoiceGender): SpeechSynthesisVoice | null {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
+const SPEECH_NOTICE_EVENT = "alf-baa-speech-notice";
+let cachedVoices: SpeechSynthesisVoice[] = [];
+let voicesListenerAttached = false;
+let activeUtterance: SpeechSynthesisUtterance | null = null;
+
+function notifySpeech(code: string | null) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent<string | null>(SPEECH_NOTICE_EVENT, { detail: code }));
+}
+
+function refreshVoices(): SpeechSynthesisVoice[] {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return [];
   const voices = window.speechSynthesis.getVoices();
+  if (voices.length) cachedVoices = voices;
+  return cachedVoices;
+}
+
+// Voices load asynchronously on phones (especially Android Chrome): the first
+// getVoices() call often returns an empty list. Prime the cache on page load
+// and keep it updated so a tap on a speaker button already knows the voices.
+function primeSpeechVoices() {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  refreshVoices();
+  if (!voicesListenerAttached) {
+    voicesListenerAttached = true;
+    window.speechSynthesis.addEventListener?.("voiceschanged", refreshVoices);
+  }
+}
+
+function pickVoiceForLanguage(language: "en" | "ar", gender: VoiceGender): SpeechSynthesisVoice | null {
+  const voices = refreshVoices();
   if (!voices.length) return null;
-  const langPrefix = language === "ar" ? "ar" : "en";
-  const langVoices = voices.filter((voice) => voice.lang.toLowerCase().startsWith(langPrefix));
+  // Never assign a voice from another language: phones silently drop an
+  // Arabic utterance bound to an English voice (and vice versa).
+  const langVoices = voices.filter((voice) => voice.lang.toLowerCase().replace("_", "-").startsWith(language));
+  if (!langVoices.length) return null;
+  const hints = gender === "female" ? femaleVoiceHints : maleVoiceHints;
+  const genderMatch = (pool: SpeechSynthesisVoice[]) =>
+    pool.find((voice) => hints.some((hint) => hint && voice.name.toLowerCase().includes(hint)));
+  if (language !== "ar") return genderMatch(langVoices) ?? langVoices[0];
+  // Fusha first: ar-SA, then ar-EG, then any other Arabic voice; an ar-KW
+  // voice is only a last resort so pronunciation is never silent, and the
+  // utterance language always matches the chosen voice exactly.
   const fushaLocaleRank = (voice: SpeechSynthesisVoice) => {
-    const locale = voice.lang.toLowerCase();
+    const locale = voice.lang.toLowerCase().replace("_", "-");
     if (locale.startsWith("ar-sa")) return 0;
     if (locale.startsWith("ar-eg")) return 1;
     if (locale.startsWith("ar-kw")) return 3;
-    if (locale.startsWith("ar")) return 2;
-    return 3;
+    return 2;
   };
-  const orderedLangVoices = language === "ar" ? [...langVoices].sort((a, b) => fushaLocaleRank(a) - fushaLocaleRank(b)) : langVoices;
-  const pool = orderedLangVoices.length ? orderedLangVoices : voices;
-  const hints = gender === "female" ? femaleVoiceHints : maleVoiceHints;
-  const matched = pool.find((voice) => hints.some((hint) => hint && voice.name.toLowerCase().includes(hint)));
-  if (matched) return matched;
-  const fallbackHints = gender === "female" ? maleVoiceHints : femaleVoiceHints;
-  const notOpposite = pool.filter((voice) => !fallbackHints.some((hint) => hint && voice.name.toLowerCase().includes(hint)));
-  return notOpposite[0] ?? pool[0] ?? null;
+  for (const rank of [0, 1, 2, 3]) {
+    const group = langVoices.filter((voice) => fushaLocaleRank(voice) === rank);
+    if (group.length) return genderMatch(group) ?? group[0];
+  }
+  return langVoices[0];
+}
+
+function speakWithVoice(text: string, language: "en" | "ar", rate: number, gender: VoiceGender, forceNoVoice = false) {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    notifySpeech("unsupported");
+    return;
+  }
+  primeSpeechVoices();
+  const synth = window.speechSynthesis;
+  const voice = forceNoVoice ? null : pickVoiceForLanguage(language, gender);
+  const voicesKnown = cachedVoices.length > 0;
+  if (language === "ar" && voicesKnown && !voice) {
+    // No Arabic voice installed: say so instead of failing silently. We
+    // still attempt playback by language tag in case the device engine can
+    // serve ar-SA on demand; onstart clears the notice if it works.
+    notifySpeech("no-arabic-voice");
+  }
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = voice ? voice.lang : language === "ar" ? "ar-SA" : "en-US";
+  utterance.rate = rate;
+  utterance.pitch = 1;
+  utterance.volume = 1;
+  if (voice) utterance.voice = voice;
+  // Keep a reference: some mobile browsers garbage-collect a live utterance
+  // and stop speaking mid-word.
+  activeUtterance = utterance;
+  utterance.onstart = () => notifySpeech(null);
+  utterance.onerror = (event) => {
+    if (event.error === "interrupted" || event.error === "canceled") return;
+    if (!forceNoVoice && voice) {
+      // The explicit voice failed; retry once by language tag only.
+      speakWithVoice(text, language, rate, gender, true);
+      return;
+    }
+    notifySpeech(language === "ar" ? "no-arabic-voice" : "error");
+  };
+  synth.resume();
+  if (synth.speaking || synth.pending) {
+    // Cancel-then-speak in the same tick is dropped by Android Chrome;
+    // give the engine a beat before starting the new utterance.
+    synth.cancel();
+    window.setTimeout(() => {
+      synth.resume();
+      synth.speak(utterance);
+    }, 90);
+  } else {
+    synth.speak(utterance);
+  }
 }
 
 function speakArabic(text: string, rate = 0.82, gender: VoiceGender = "female") {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  const voice = pickVoiceForLanguage("ar", gender);
-  utterance.lang = voice && !voice.lang.toLowerCase().startsWith("ar-kw") ? voice.lang : "ar-SA";
-  utterance.rate = rate;
-  utterance.pitch = 1;
-  if (voice) utterance.voice = voice;
-  window.speechSynthesis.speak(utterance);
+  speakWithVoice(text, "ar", rate, gender);
 }
 
 function speakText(text: string, language: "en" | "ar", rate = 0.82, gender: VoiceGender = "female") {
-  if (language === "ar") return speakArabic(text, rate, gender);
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "en-US";
-  utterance.rate = rate;
-  const voice = pickVoiceForLanguage("en", gender);
-  if (voice) utterance.voice = voice;
-  window.speechSynthesis.speak(utterance);
+  speakWithVoice(text, language, rate, gender);
 }
 
 function SectionLabel({ eyebrow, children }: { eyebrow: string; children: ReactNode }) {
@@ -476,6 +541,13 @@ function Home() {
     setVoiceGender(gender);
     if (typeof window !== "undefined") window.localStorage.setItem("voiceGender", gender);
   };
+  const [speechNotice, setSpeechNotice] = useState<string | null>(null);
+  useEffect(() => {
+    primeSpeechVoices();
+    const onNotice = (event: Event) => setSpeechNotice((event as CustomEvent<string | null>).detail);
+    window.addEventListener(SPEECH_NOTICE_EVENT, onNotice);
+    return () => window.removeEventListener(SPEECH_NOTICE_EVENT, onNotice);
+  }, []);
   const saveProgress = (next: Partial<LearningProgress>) => {
     setProgressData((current) => {
       const updated = { ...current, ...next };
@@ -514,6 +586,8 @@ function Home() {
         <nav className="hidden items-center gap-7 text-sm font-bold text-ink/55 md:flex" aria-label="Main navigation">{(language === "ar" ? [["top", "الرئيسية"], ["library", "المكتبة"], ["games", "الألعاب"], ["practice", "التدريب"]] : [["top", "Home"], ["library", "Library"], ["games", "Games"], ["practice", "Practice"]]).map(([id, label]) => <button key={label} onClick={() => scrollTo(id, label)} className={`nav-link ${activeNav === label ? "is-active" : ""}`}>{label}</button>)}</nav>
         <div className="flex items-center gap-2"><div className="language-switch" role="group" aria-label="Choose language"><button onClick={() => switchLanguage("en")} className={language === "en" ? "is-selected" : ""}>EN</button><button onClick={() => switchLanguage("ar")} className={language === "ar" ? "is-selected" : ""}>ع</button></div><button className="button-ghost hidden sm:flex" onClick={() => scrollTo("quiz", "Practice")}>{language === "ar" ? "ابدأ درسًا سريعًا" : "Start a quick lesson"} <ArrowLeft size={16} /></button><button className="icon-button md:hidden" onClick={() => setMobileMenuOpen((open) => !open)} aria-label={language === "ar" ? "فتح قائمة التنقل" : "Open navigation menu"} aria-expanded={mobileMenuOpen}>{mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}</button></div>
       </div>{mobileMenuOpen && <nav className="container border-t border-ink/10 bg-paper py-3 md:hidden" aria-label={language === "ar" ? "التنقل الرئيسي" : "Main navigation"}>{(language === "ar" ? [["top", "الرئيسية"], ["library", "المكتبة"], ["games", "الألعاب"], ["practice", "التدريب"], ["quiz", "الاختبار"]] : [["top", "Home"], ["library", "Library"], ["games", "Games"], ["practice", "Practice"], ["quiz", "Quiz"]]).map(([id, label]) => <button key={id} onClick={() => scrollTo(id, label)} className="block w-full rounded-xl px-4 py-3 text-right text-sm font-bold text-ink hover:bg-ink/5">{label}</button>)}</nav>}</header>
+
+      {speechNotice && <div role="alert" className="container pt-4"><div className="flex items-start justify-between gap-3 rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm font-bold leading-6 text-ink"><span>{language === "ar" ? "لا يوجد صوت عربي متاح على هذا الجهاز، فلا يمكن تشغيل النطق. ثبّت صوتاً عربياً من إعدادات تحويل النص إلى كلام في الجهاز ثم حاول مجدداً." : "No Arabic voice is available on this device, so pronunciation cannot play. Install an Arabic voice in your device text-to-speech settings, then try again."}</span><button className="icon-button shrink-0" onClick={() => setSpeechNotice(null)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={16} /></button></div></div>}
 
       <main id="top"><section className="container relative pb-16 pt-10 sm:pb-24 sm:pt-16"><div className="hero-panel"><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><div className="absolute inset-y-0 left-0 hidden w-1/2 overflow-hidden rounded-l-[30px] lg:block"><div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,rgba(246,127,99,.22),transparent_33%),radial-gradient(circle_at_65%_70%,rgba(213,171,76,.18),transparent_35%)]" /><div className="calligraphy-art" aria-hidden="true"><span>أ</span><span>ل</span><span>ف</span></div><div className="absolute bottom-9 left-10 flex items-center gap-3 rounded-full border border-white/10 bg-white/10 px-4 py-2 text-xs font-bold text-paper/80 backdrop-blur-md"><Sparkles size={14} className="text-saffron" /> {language === "ar" ? "درس اليوم: التحيات" : "Today’s lesson: greetings"}</div></div><div className="relative z-10 max-w-xl px-6 py-12 sm:px-12 sm:py-16 lg:mr-auto lg:min-h-[470px] lg:max-w-[58%] lg:px-14 lg:py-20"><div className="mb-6 flex items-center gap-2 text-xs font-bold text-saffron"><span className="h-2 w-2 rounded-full bg-[#f59e0b] shadow-[0_0_0_4px_rgba(245,158,11,.18)]" /> {language === "ar" ? "خطوات صغيرة، تقدم حقيقي" : "Small steps, real progress"}</div><h1 className="font-display text-5xl font-extrabold leading-[1.03] tracking-tight text-paper sm:text-7xl">{language === "ar" ? <>العربية<br /><em>تبدأ من هنا.</em></> : <>Arabic<br /><em>starts here.</em></>}</h1><p className="mt-7 max-w-md text-base leading-8 text-paper/70 sm:text-lg">{language === "ar" ? "دروس قصيرة وكلمات واضحة وتدريب يساعدك على التحدث بالعربية بثقة — خطوة كل يوم." : "Short lessons, clear words, and practice that helps you speak Arabic with confidence — one step every day."}</p><div className="mt-9 flex flex-wrap items-center gap-3"><button className="button-primary" onClick={() => scrollTo("daily", "Home")}><PlayCircle size={18} />{language === "ar" ? "ابدأ درس اليوم" : "Start today’s lesson"}</button><button className="button-on-dark" onClick={() => scrollTo("library", "Library")}><BookOpen size={17} />{language === "ar" ? "استكشف المكتبة" : "Explore library"}</button></div><div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-bold text-paper/55"><span className="flex items-center gap-2"><CheckCircle2 size={15} className="text-sage" />{language === "ar" ? "بدون تسجيل" : "No sign-up"}</span><span className="flex items-center gap-2"><Zap size={15} className="text-saffron" />{language === "ar" ? "دروس لخمس دقائق" : "5-minute lessons"}</span><span className="flex items-center gap-2"><Globe2 size={15} className="text-coral" />{language === "ar" ? "للمبتدئين" : "For beginners"}</span></div></div></div><div className="mt-6 grid gap-4 sm:grid-cols-3"><div className="stat-card"><span className="stat-icon bg-coral/12 text-coral"><Flame size={18} /></span><div><strong>{progressData.reviewedWords > 0 ? "1" : "0"} {language === "ar" ? "يوم" : "day"}</strong><span>{language === "ar" ? "سلسلة التعلم" : "Current streak"}</span></div></div><div className="stat-card"><span className="stat-icon bg-saffron/18 text-[#9b761e]"><BookOpen size={18} /></span><div><strong>{progressData.reviewedWords}</strong><span>{language === "ar" ? "كلمات تمت مراجعتها" : "Words reviewed"}</span></div></div><div className="stat-card"><span className="stat-icon bg-sage/20 text-[#347764]"><Trophy size={18} /></span><div><strong>{progressData.bestQuizScore > 0 ? `${progressData.bestQuizScore}/${activeQuizQuestions.length}` : "—"}</strong><span>{language === "ar" ? "أفضل نتيجة اختبار" : "Best quiz score"}</span></div></div></div></section>
 
