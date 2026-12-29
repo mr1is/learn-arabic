@@ -1,4 +1,6 @@
-// Embedded Arabic pronunciation pack: one MP3 per spoken Arabic text in
+// Embedded Arabic pronunciation pack (v2, regenerated 2026-12-30 with a
+// clear Saudi neural voice reading the voweled text exactly, letter names
+// spoken in full): one MP3 per spoken Arabic text in
 // Home.tsx (daily lesson, library words, letters + examples, phrases, game).
 // Playback uses these files first, so Arabic works even when the phone has
 // no Arabic text-to-speech voice installed.
@@ -135,8 +137,31 @@ export const arabicAudioFiles: Record<string, string> = {
   "أَيْنَ الْمَطْعَمُ؟": "31108614f958.mp3",
   "أَنَا أَتَعَلَّمُ الْعَرَبِيَّةَ.": "0df017cb737e.mp3",
   "مِنْ فَضْلِكَ، تَكَلَّمْ بِبُطْءٍ.": "e9c747ae6415.mp3",
+  "وَاحِد": "97bd774f160a.mp3",
+  "اِثْنَان": "d4e5f3e2ca1c.mp3",
+  "ثَلَاثَة": "a6cf9407c2db.mp3",
+  "أَرْبَعَة": "2b3b9b3962bf.mp3",
+  "خَمْسَة": "61ccb28a9e22.mp3",
+  "سِتَّة": "4cbe52197e6a.mp3",
+  "سَبْعَة": "86b3f2928fe1.mp3",
+  "ثَمَانِيَة": "1b77046cc3ae.mp3",
+  "تِسْعَة": "7ef653383a73.mp3",
+  "عَشَرَة": "6f3a73715f62.mp3",
+  "صِفْر": "7439fbe7dba9.mp3",
+  "أَحْمَر": "bcd933188897.mp3",
+  "أَزْرَق": "330fc951e467.mp3",
+  "أَخْضَر": "5a4df7316cbb.mp3",
+  "أَصْفَر": "207e01b339fe.mp3",
+  "بُرْتُقَالِيّ": "360e27909408.mp3",
+  "بَنَفْسَجِيّ": "89990f145ce8.mp3",
+  "وَرْدِيّ": "b9b7c91f1b71.mp3",
+  "بُنِّيّ": "4f54eb2cbce6.mp3",
+  "أَسْوَد": "150f7112c1b5.mp3",
+  "أَبْيَض": "f77ed19cfec3.mp3",
+  "رَمَادِيّ": "adadaff1abc8.mp3",
+  "ذَهَبِيّ": "d6d426405e5b.mp3",
 };
 
 export const arabicAudioUrls: string[] = Array.from(
-  new Set(Object.values(arabicAudioFiles).map((file) => `/audio/ar/${file}`)),
+  new Set(Object.values(arabicAudioFiles).map((file) => `/audio/ar/${file}?v=2`)),
 );
