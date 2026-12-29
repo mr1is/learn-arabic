@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   BookOpen,
@@ -27,8 +27,6 @@ type VocabularyItem = {
   example: string;
   category: string;
   color: string;
-  colloquial?: string;
-  colloquialTransliteration?: string;
   image?: string;
 };
 
@@ -64,92 +62,92 @@ type LearningProgress = {
 };
 
 const vocabulary: VocabularyItem[] = [
-  { arabic: "مَرْحَبًا", transliteration: "Marhaban", meaning: "Hello", example: "مَرْحَبًا! كَيْفَ حَالُكَ؟", category: "Greetings", color: "coral" , colloquial: "هَلَا", colloquialTransliteration: "Hala" },
+  { arabic: "مَرْحَبًا", transliteration: "Marhaban", meaning: "Hello", example: "مَرْحَبًا! كَيْفَ حَالُكَ؟", category: "Greetings", color: "coral"  },
   { arabic: "أَهْلًا وَسَهْلًا", transliteration: "Ahlan wa sahlan", meaning: "Welcome", example: "أَهْلًا وَسَهْلًا بِكَ فِي بَيْتِنَا.", category: "Greetings", color: "sage" },
   { arabic: "مَعَ السَّلَامَةِ", transliteration: "Ma'a as-salama", meaning: "Goodbye", example: "مَعَ السَّلَامَةِ، أَرَاكَ غَدًا.", category: "Greetings", color: "blue" },
-  { arabic: "شُكْرًا", transliteration: "Shukran", meaning: "Thank you", example: "شُكْرًا جَزِيلًا عَلَى مُسَاعَدَتِكَ.", category: "Polite words", color: "gold" , colloquial: "مَشْكُور", colloquialTransliteration: "Mashkoor" },
-  { arabic: "صَدِيق", transliteration: "Sadeeq", meaning: "Friend", example: "هَذَا صَدِيقِي أَحْمَد.", category: "People", color: "sage" , colloquial: "صَاحِب", colloquialTransliteration: "Saahib" },
-  { arabic: "مَاء", transliteration: "Maa’", meaning: "Water", example: "أُرِيدُ كَأْسَ مَاءٍ، مِنْ فَضْلِكَ.", category: "Everyday", color: "blue" , colloquial: "مَاي", colloquialTransliteration: "Maay" },
-  { arabic: "بَيْت", transliteration: "Bayt", meaning: "House", example: "هَذَا بَيْتِي.", category: "Places", color: "coral" , colloquial: "بَيْت", colloquialTransliteration: "Bayt" },
-  { arabic: "كِتَاب", transliteration: "Kitaab", meaning: "Book", example: "أَقْرَأُ كِتَابًا.", category: "School", color: "gold" , colloquial: "كِتَاب", colloquialTransliteration: "Kitaab" },
-  { arabic: "شَمْس", transliteration: "Shams", meaning: "Sun", example: "الشَّمْسُ مُشْرِقَةٌ.", category: "Nature", color: "sage" , colloquial: "شَمْس", colloquialTransliteration: "Shams" },
-  { arabic: "قِطَّة", transliteration: "Qittah", meaning: "Cat", example: "هَذِهِ قِطَّةٌ صَغِيرَةٌ.", category: "Animals", color: "blue" , colloquial: "بَسَّة", colloquialTransliteration: "Bissah" },
-  { arabic: "نَعَم", transliteration: "Naʿam", meaning: "Yes", example: "نَعَم، أُحِبُّ اللُّغَةَ العَرَبِيَّةَ.", category: "Useful", color: "coral" , colloquial: "إِي", colloquialTransliteration: "Ee" },
-  { arabic: "لَا", transliteration: "Laa", meaning: "No", example: "لَا، شُكْرًا.", category: "Useful", color: "gold" , colloquial: "لَا", colloquialTransliteration: "Laa" },
-  { arabic: "صَبَاح", transliteration: "Sabaah", meaning: "Morning", example: "صَبَاحُ الخَيْرِ!", category: "Time", color: "sage" , colloquial: "صَبَاح", colloquialTransliteration: "Sabaah" },
-  { arabic: "لَيْل", transliteration: "Layl", meaning: "Night", example: "لَيْلَةٌ سَعِيدَةٌ.", category: "Time", color: "blue" , colloquial: "لَيْل", colloquialTransliteration: "Layl" },
-  { arabic: "مَدْرَسَة", transliteration: "Madrasa", meaning: "School", example: "أَذْهَبُ إِلَى الْمَدْرَسَةِ.", category: "Places", color: "coral" , colloquial: "مَدْرَسَة", colloquialTransliteration: "Madrasah" },
-  { arabic: "قَلَم", transliteration: "Qalam", meaning: "Pen", example: "هَذَا قَلَمِي.", category: "School", color: "gold" , colloquial: "قَلَم", colloquialTransliteration: "Qalam" },
-  { arabic: "كُرَة", transliteration: "Kura", meaning: "Ball", example: "أَلْعَبُ بِالْكُرَةِ.", category: "Play", color: "sage" , colloquial: "طَابَة", colloquialTransliteration: "Taabah" },
-  { arabic: "أُمّ", transliteration: "Umm", meaning: "Mother", example: "أُمِّي تُحِبُّ القِرَاءَةَ.", category: "Family", color: "blue" , colloquial: "مَاما", colloquialTransliteration: "Maama" },
-  { arabic: "أَب", transliteration: "Ab", meaning: "Father", example: "أَبِي فِي الْبَيْتِ.", category: "Family", color: "coral" , colloquial: "أَبُويَ", colloquialTransliteration: "Abuy" },
-  { arabic: "طَعَام", transliteration: "Taʿaam", meaning: "Food", example: "الطَّعَامُ لَذِيذٌ.", category: "Everyday", color: "gold" , colloquial: "أَكَل", colloquialTransliteration: "Akil" },
-  { arabic: "حُبّ", transliteration: "Hubb", meaning: "Love", example: "الحُبُّ جَمِيلٌ.", category: "Feelings", color: "sage" , colloquial: "حُبّ", colloquialTransliteration: "Hubb" },
-  { arabic: "فَرَح", transliteration: "Farah", meaning: "Joy", example: "أَشْعُرُ بِالْفَرَحِ.", category: "Feelings", color: "blue" , colloquial: "فَرَح", colloquialTransliteration: "Farah" },
-  { arabic: "سَلَام", transliteration: "Salaam", meaning: "Peace", example: "السَّلَامُ عَلَيْكُمْ.", category: "Greetings", color: "blue" , colloquial: "سَلَام", colloquialTransliteration: "Salaam" },
-  { arabic: "مِنْ فَضْلِكَ", transliteration: "Min fadlik", meaning: "Please", example: "مِنْ فَضْلِكَ، أَعِدِ السُّؤَالَ.", category: "Polite words", color: "coral" , colloquial: "لَو سَمَحْت", colloquialTransliteration: "Law samaht" },
-  { arabic: "مُعَلِّم", transliteration: "Muʿallim", meaning: "Teacher", example: "هَذَا مُعَلِّمِي.", category: "People", color: "gold" , colloquial: "مُعَلِّم", colloquialTransliteration: "Mu'allim" },
-  { arabic: "حَلِيب", transliteration: "Haleeb", meaning: "Milk", example: "أَشْرَبُ حَلِيبًا دَافِئًا.", category: "Everyday", color: "sage" , colloquial: "حَلِيب", colloquialTransliteration: "Haleeb" },
-  { arabic: "حَدِيقَة", transliteration: "Hadeeqah", meaning: "Park", example: "نَلْعَبُ فِي الْحَدِيقَةِ.", category: "Places", color: "blue" , colloquial: "حَدِيقَة", colloquialTransliteration: "Hadeeqah" },
-  { arabic: "دَفْتَر", transliteration: "Daftar", meaning: "Notebook", example: "أَكْتُبُ فِي دَفْتَرِي.", category: "School", color: "coral" , colloquial: "دَفْتَر", colloquialTransliteration: "Daftar" },
-  { arabic: "وَرْدَة", transliteration: "Wardah", meaning: "Flower", example: "هَذِهِ وَرْدَةٌ جَمِيلَةٌ.", category: "Nature", color: "gold" , colloquial: "وَرْدَة", colloquialTransliteration: "Wardah" },
-  { arabic: "كَلْب", transliteration: "Kalb", meaning: "Dog", example: "هَذَا كَلْبٌ لَطِيفٌ.", category: "Animals", color: "sage" , colloquial: "كَلْب", colloquialTransliteration: "Kalb" },
-  { arabic: "جَدّ", transliteration: "Jadd", meaning: "Grandfather", example: "جَدِّي يَحْكِي لِي قِصَصًا جَمِيلَةً.", category: "Family", color: "coral", colloquial: "جَد", colloquialTransliteration: "Yad" },
-  { arabic: "جَدَّة", transliteration: "Jaddah", meaning: "Grandmother", example: "جَدَّتِي تَخْبِزُ خُبْزًا لَذِيذًا.", category: "Family", color: "gold", colloquial: "حَبُّوبَة", colloquialTransliteration: "Habboubah" },
-  { arabic: "أَخ", transliteration: "Akh", meaning: "Brother", example: "أَخِي أَكْبَرُ مِنِّي.", category: "Family", color: "sage", colloquial: "خُوي", colloquialTransliteration: "Khuy" },
-  { arabic: "أُخْت", transliteration: "Ukht", meaning: "Sister", example: "أُخْتِي تَدْرُسُ فِي الْجَامِعَةِ.", category: "Family", color: "blue", colloquial: "أُخْتِي", colloquialTransliteration: "Ukhty" },
-  { arabic: "عَمّ", transliteration: "Amm", meaning: "Uncle (father's brother)", example: "عَمِّي يَعِيشُ فِي مَدِينَةٍ أُخْرَى.", category: "Family", color: "coral", colloquial: "عَمّ", colloquialTransliteration: "Amm" },
-  { arabic: "عَمَّة", transliteration: "Ammah", meaning: "Aunt (father's sister)", example: "عَمَّتِي زَارَتْنَا أَمْسِ.", category: "Family", color: "gold", colloquial: "عَمَّة", colloquialTransliteration: "Ammah" },
-  { arabic: "خَال", transliteration: "Khaal", meaning: "Uncle (mother's brother)", example: "خَالِي يُحِبُّ الصَّيْدَ.", category: "Family", color: "sage", colloquial: "خَال", colloquialTransliteration: "Khaal" },
-  { arabic: "خَالَة", transliteration: "Khaalah", meaning: "Aunt (mother's sister)", example: "خَالَتِي تَطْبُخُ جَيِّدًا.", category: "Family", color: "blue", colloquial: "خَالَة", colloquialTransliteration: "Khaalah" },
-  { arabic: "ابْن", transliteration: "Ibn", meaning: "Son", example: "ابْنِي يَلْعَبُ كُرَةَ الْقَدَمِ.", category: "Family", color: "coral", colloquial: "وَلَد", colloquialTransliteration: "Walad" },
-  { arabic: "ابْنَة", transliteration: "Ibnah", meaning: "Daughter", example: "ابْنَتِي تُحِبُّ الرَّسْمَ.", category: "Family", color: "gold", colloquial: "بِنْت", colloquialTransliteration: "Bint" },
-  { arabic: "زَوْج", transliteration: "Zawj", meaning: "Husband", example: "زَوْجِي يَعْمَلُ فِي الْمُسْتَشْفَى.", category: "Family", color: "sage", colloquial: "رَيَّال", colloquialTransliteration: "Rayyal" },
-  { arabic: "زَوْجَة", transliteration: "Zawjah", meaning: "Wife", example: "زَوْجَتِي مُعَلِّمَةٌ.", category: "Family", color: "blue", colloquial: "مَرَة", colloquialTransliteration: "Marah" },
-  { arabic: "طِفْل", transliteration: "Tifl", meaning: "Baby / Child", example: "الطِّفْلُ يَنَامُ فِي الْمَهْدِ.", category: "Family", color: "coral", colloquial: "يَهَال", colloquialTransliteration: "Yihal" },
-  { arabic: "عَائِلَة", transliteration: "A'ilah", meaning: "Family", example: "عَائِلَتِي كَبِيرَةٌ وَسَعِيدَةٌ.", category: "Family", color: "gold", colloquial: "أَهْل", colloquialTransliteration: "Ahal" },
-  { arabic: "أَسَد", transliteration: "Asad", meaning: "Lion", example: "الْأَسَدُ مَلِكُ الْغَابَةِ.", category: "Animals", color: "coral", colloquial: "أَسَد", colloquialTransliteration: "Asad" , image: "🦁" },
-  { arabic: "فِيل", transliteration: "Feel", meaning: "Elephant", example: "الْفِيلُ حَيَوَانٌ ضَخْمٌ.", category: "Animals", color: "gold", colloquial: "فِيل", colloquialTransliteration: "Feel" , image: "🐘" },
-  { arabic: "جَمَل", transliteration: "Jamal", meaning: "Camel", example: "الْجَمَلُ يَعِيشُ فِي الصَّحْرَاءِ.", category: "Animals", color: "sage", colloquial: "جَمَل", colloquialTransliteration: "Jamal" , image: "🐫" },
-  { arabic: "حِصَان", transliteration: "Hisaan", meaning: "Horse", example: "الْحِصَانُ يَجْرِي بِسُرْعَةٍ.", category: "Animals", color: "blue", colloquial: "خَيْل", colloquialTransliteration: "Khayl" , image: "🐴" },
-  { arabic: "بَقَرَة", transliteration: "Baqarah", meaning: "Cow", example: "الْبَقَرَةُ تُعْطِينَا الْحَلِيبَ.", category: "Animals", color: "coral", colloquial: "بَقَرَة", colloquialTransliteration: "Baqarah" , image: "🐄" },
-  { arabic: "خَرُوف", transliteration: "Kharoof", meaning: "Sheep", example: "الْخَرُوفُ صُوفُهُ نَاعِمٌ.", category: "Animals", color: "gold", colloquial: "خَرُوف", colloquialTransliteration: "Kharoof" , image: "🐑" },
-  { arabic: "أَرْنَب", transliteration: "Arnab", meaning: "Rabbit", example: "الْأَرْنَبُ يُحِبُّ الْجَزَرَ.", category: "Animals", color: "sage", colloquial: "أَرْنَب", colloquialTransliteration: "Arnab" , image: "🐰" },
-  { arabic: "طَائِر", transliteration: "Taa'ir", meaning: "Bird", example: "الطَّائِرُ يُغَرِّدُ فَوْقَ الشَّجَرَةِ.", category: "Animals", color: "blue", colloquial: "طِير", colloquialTransliteration: "Teer" , image: "🐦" },
-  { arabic: "سَمَكَة", transliteration: "Samakah", meaning: "Fish", example: "السَّمَكَةُ تَسْبَحُ فِي الْبَحْرِ.", category: "Animals", color: "coral", colloquial: "سَمَكَة", colloquialTransliteration: "Samakah" , image: "🐟" },
-  { arabic: "دَجَاجَة", transliteration: "Dajaajah", meaning: "Chicken", example: "الدَّجَاجَةُ تَضَعُ الْبَيْضَ.", category: "Animals", color: "gold", colloquial: "فَرُّوج", colloquialTransliteration: "Farrouj" , image: "🐔" },
-  { arabic: "بَطَّة", transliteration: "Battah", meaning: "Duck", example: "الْبَطَّةُ تَسْبَحُ فِي الْبِرْكَةِ.", category: "Animals", color: "sage", colloquial: "بَطَّة", colloquialTransliteration: "Battah" , image: "🦆" },
-  { arabic: "قِرْد", transliteration: "Qird", meaning: "Monkey", example: "الْقِرْدُ يَتَسَلَّقُ الْأَشْجَارَ.", category: "Animals", color: "blue", colloquial: "قِرْد", colloquialTransliteration: "Qird" , image: "🐒" },
-  { arabic: "دُبّ", transliteration: "Dubb", meaning: "Bear", example: "الدُّبُّ كَبِيرٌ وَقَوِيٌّ.", category: "Animals", color: "coral", colloquial: "دُبّ", colloquialTransliteration: "Dubb" , image: "🐻" },
-  { arabic: "نَمِر", transliteration: "Namir", meaning: "Tiger", example: "النَّمِرُ سَرِيعٌ جِدًّا.", category: "Animals", color: "gold", colloquial: "نَمِر", colloquialTransliteration: "Namir" , image: "🐯" },
-  { arabic: "فَأْر", transliteration: "Fa'r", meaning: "Mouse", example: "الْفَأْرُ صَغِيرٌ وَسَرِيعٌ.", category: "Animals", color: "sage", colloquial: "فَار", colloquialTransliteration: "Faar" , image: "🐭" },
-  { arabic: "ثَعْبَان", transliteration: "Thu'baan", meaning: "Snake", example: "الثُّعْبَانُ يَزْحَفُ عَلَى الْأَرْضِ.", category: "Animals", color: "blue", colloquial: "حَيَّة", colloquialTransliteration: "Hayyah" , image: "🐍" },
-  { arabic: "سُلَحْفَاة", transliteration: "Sulahfah", meaning: "Turtle", example: "السُّلَحْفَاةُ تَمْشِي بِبُطْءٍ.", category: "Animals", color: "coral", colloquial: "سُلَحْفَاة", colloquialTransliteration: "Sulahfah" , image: "🐢" },
-  { arabic: "ضِفْدَع", transliteration: "Difda'", meaning: "Frog", example: "الضِّفْدَعُ يَقْفِزُ عَالِيًا.", category: "Animals", color: "gold", colloquial: "ضِفْدَع", colloquialTransliteration: "Difda'" , image: "🐸" },
-  { arabic: "حِمَار", transliteration: "Himaar", meaning: "Donkey", example: "الْحِمَارُ يَحْمِلُ الْأَغْرَاضَ.", category: "Animals", color: "sage", colloquial: "حِمَار", colloquialTransliteration: "Himaar" , image: "🫏" },
-  { arabic: "ثَعْلَب", transliteration: "Tha'lab", meaning: "Fox", example: "الثَّعْلَبُ ذَكِيٌّ وَمَاكِرٌ.", category: "Animals", color: "blue", colloquial: "ثَعْلَب", colloquialTransliteration: "Tha'lab" , image: "🦊" },
-  { arabic: "ذِئْب", transliteration: "Thi'b", meaning: "Wolf", example: "الذِّئْبُ يَعِيشُ فِي قَطِيعٍ.", category: "Animals", color: "coral", colloquial: "ذِيب", colloquialTransliteration: "Theeb" , image: "🐺" },
-  { arabic: "غَزَال", transliteration: "Ghazaal", meaning: "Deer", example: "الْغَزَالُ يَجْرِي بِرَشَاقَةٍ.", category: "Animals", color: "gold", colloquial: "غَزَال", colloquialTransliteration: "Ghazaal" , image: "🦌" },
-  { arabic: "تُفَّاح", transliteration: "Tuffaah", meaning: "Apple", example: "أَكَلْتُ تُفَّاحَةً حَمْرَاءَ.", category: "Fruits", color: "sage", colloquial: "تُفَّاح", colloquialTransliteration: "Tuffaah" , image: "🍎" },
-  { arabic: "مَوْز", transliteration: "Mawz", meaning: "Banana", example: "الْمَوْزُ غَنِيٌّ بِالطَّاقَةِ.", category: "Fruits", color: "blue", colloquial: "مَوْز", colloquialTransliteration: "Mawz" , image: "🍌" },
-  { arabic: "بُرْتُقَال", transliteration: "Burtuqaal", meaning: "Orange", example: "شَرِبْتُ عَصِيرَ الْبُرْتُقَالِ.", category: "Fruits", color: "coral", colloquial: "بُرْتُقَال", colloquialTransliteration: "Burtuqaal" , image: "🍊" },
-  { arabic: "عِنَب", transliteration: "Inab", meaning: "Grape", example: "الْعِنَبُ حُلْوٌ وَطَازَجٌ.", category: "Fruits", color: "gold", colloquial: "عِنَب", colloquialTransliteration: "Inab" , image: "🍇" },
-  { arabic: "بَطِّيخ", transliteration: "Battikh", meaning: "Watermelon", example: "الْبَطِّيخُ لَذِيذٌ فِي الصَّيْفِ.", category: "Fruits", color: "sage", colloquial: "حَبْحَب", colloquialTransliteration: "Habhab" , image: "🍉" },
-  { arabic: "فَرَاوْلَة", transliteration: "Frawlah", meaning: "Strawberry", example: "الْفَرَاوْلَةُ حَمْرَاءُ وَحُلْوَةٌ.", category: "Fruits", color: "blue", colloquial: "فَرَاوْلَة", colloquialTransliteration: "Frawlah" , image: "🍓" },
-  { arabic: "مَانْجَا", transliteration: "Mangaa", meaning: "Mango", example: "الْمَانْجَا فَاكِهَةٌ اسْتِوَائِيَّةٌ.", category: "Fruits", color: "coral", colloquial: "مَانْجَا", colloquialTransliteration: "Mangaa" , image: "🥭" },
-  { arabic: "أَنَانَاس", transliteration: "Ananaas", meaning: "Pineapple", example: "الْأَنَانَاسُ حَامِضٌ وَحُلْوٌ.", category: "Fruits", color: "gold", colloquial: "أَنَانَاس", colloquialTransliteration: "Ananaas" , image: "🍍" },
-  { arabic: "كُمَّثْرَى", transliteration: "Kummathra", meaning: "Pear", example: "الْكُمَّثْرَى طَرِيَّةٌ وَعَصِيرِيَّةٌ.", category: "Fruits", color: "sage", colloquial: "كُمَّثْرَى", colloquialTransliteration: "Kummathra" , image: "🍐" },
-  { arabic: "خَوْخ", transliteration: "Khawkh", meaning: "Peach", example: "الْخَوْخُ فَاكِهَةُ الصَّيْفِ.", category: "Fruits", color: "blue", colloquial: "خَوْخ", colloquialTransliteration: "Khawkh" , image: "🍑" },
-  { arabic: "كَرَز", transliteration: "Karaz", meaning: "Cherry", example: "الْكَرَزُ صَغِيرٌ وَلَذِيذٌ.", category: "Fruits", color: "coral", colloquial: "كَرَز", colloquialTransliteration: "Karaz" , image: "🍒" },
-  { arabic: "لَيْمُون", transliteration: "Laymoon", meaning: "Lemon", example: "أُضِيفُ اللَّيْمُونَ إِلَى الشَّايِ.", category: "Fruits", color: "gold", colloquial: "لَيْمُون", colloquialTransliteration: "Laymoon" , image: "🍋" },
-  { arabic: "تِين", transliteration: "Teen", meaning: "Fig", example: "التِّينُ غَنِيٌّ بِالْفَوَائِدِ.", category: "Fruits", color: "sage", colloquial: "تِين", colloquialTransliteration: "Teen" },
-  { arabic: "تَمْر", transliteration: "Tamr", meaning: "Date", example: "نَأْكُلُ التَّمْرَ فِي رَمَضَانَ.", category: "Fruits", color: "blue", colloquial: "تَمْر", colloquialTransliteration: "Tamr" },
-  { arabic: "رُمَّان", transliteration: "Rummaan", meaning: "Pomegranate", example: "الرُّمَّانُ مَلِيءٌ بِالْحَبَّاتِ.", category: "Fruits", color: "coral", colloquial: "رُمَّان", colloquialTransliteration: "Rummaan" },
-  { arabic: "مِشْمِش", transliteration: "Mishmish", meaning: "Apricot", example: "الْمِشْمِشُ لَذِيذٌ حِينَ يَنْضَجُ.", category: "Fruits", color: "gold", colloquial: "مِشْمِش", colloquialTransliteration: "Mishmish" },
-  { arabic: "بَرْقُوق", transliteration: "Barqooq", meaning: "Plum", example: "الْبَرْقُوقُ حُلْوٌ وَحَامِضٌ قَلِيلًا.", category: "Fruits", color: "sage", colloquial: "بَرْقُوق", colloquialTransliteration: "Barqooq" },
-  { arabic: "جَوْزُ الْهِنْد", transliteration: "Jawz al-Hind", meaning: "Coconut", example: "جَوْزُ الْهِنْدِ يَحْتَوِي عَلَى مَاءٍ لَذِيذٍ.", category: "Fruits", color: "blue", colloquial: "نَارْجِيل", colloquialTransliteration: "Narjeel" , image: "🥥" },
-  { arabic: "شَمَّام", transliteration: "Shammaam", meaning: "Melon", example: "الشَّمَّامُ مُنْعِشٌ فِي الصَّيْفِ.", category: "Fruits", color: "coral", colloquial: "شَمَّام", colloquialTransliteration: "Shammaam" , image: "🍈" },
-  { arabic: "كِيوِي", transliteration: "Kiwi", meaning: "Kiwi", example: "الْكِيوِي أَخْضَرُ مِنْ الدَّاخِلِ.", category: "Fruits", color: "gold", colloquial: "كِيوِي", colloquialTransliteration: "Kiwi" , image: "🥝" },
+  { arabic: "شُكْرًا", transliteration: "Shukran", meaning: "Thank you", example: "شُكْرًا جَزِيلًا عَلَى مُسَاعَدَتِكَ.", category: "Polite words", color: "gold"  },
+  { arabic: "صَدِيق", transliteration: "Sadeeq", meaning: "Friend", example: "هَذَا صَدِيقِي أَحْمَد.", category: "People", color: "sage"  },
+  { arabic: "مَاء", transliteration: "Maa’", meaning: "Water", example: "أُرِيدُ كَأْسَ مَاءٍ، مِنْ فَضْلِكَ.", category: "Everyday", color: "blue"  },
+  { arabic: "بَيْت", transliteration: "Bayt", meaning: "House", example: "هَذَا بَيْتِي.", category: "Places", color: "coral"  },
+  { arabic: "كِتَاب", transliteration: "Kitaab", meaning: "Book", example: "أَقْرَأُ كِتَابًا.", category: "School", color: "gold"  },
+  { arabic: "شَمْس", transliteration: "Shams", meaning: "Sun", example: "الشَّمْسُ مُشْرِقَةٌ.", category: "Nature", color: "sage"  },
+  { arabic: "قِطَّة", transliteration: "Qittah", meaning: "Cat", example: "هَذِهِ قِطَّةٌ صَغِيرَةٌ.", category: "Animals", color: "blue"  },
+  { arabic: "نَعَم", transliteration: "Naʿam", meaning: "Yes", example: "نَعَم، أُحِبُّ اللُّغَةَ العَرَبِيَّةَ.", category: "Useful", color: "coral"  },
+  { arabic: "لَا", transliteration: "Laa", meaning: "No", example: "لَا، شُكْرًا.", category: "Useful", color: "gold"  },
+  { arabic: "صَبَاح", transliteration: "Sabaah", meaning: "Morning", example: "صَبَاحُ الخَيْرِ!", category: "Time", color: "sage"  },
+  { arabic: "لَيْل", transliteration: "Layl", meaning: "Night", example: "لَيْلَةٌ سَعِيدَةٌ.", category: "Time", color: "blue"  },
+  { arabic: "مَدْرَسَة", transliteration: "Madrasa", meaning: "School", example: "أَذْهَبُ إِلَى الْمَدْرَسَةِ.", category: "Places", color: "coral"  },
+  { arabic: "قَلَم", transliteration: "Qalam", meaning: "Pen", example: "هَذَا قَلَمِي.", category: "School", color: "gold"  },
+  { arabic: "كُرَة", transliteration: "Kura", meaning: "Ball", example: "أَلْعَبُ بِالْكُرَةِ.", category: "Play", color: "sage"  },
+  { arabic: "أُمّ", transliteration: "Umm", meaning: "Mother", example: "أُمِّي تُحِبُّ القِرَاءَةَ.", category: "Family", color: "blue"  },
+  { arabic: "أَب", transliteration: "Ab", meaning: "Father", example: "أَبِي فِي الْبَيْتِ.", category: "Family", color: "coral"  },
+  { arabic: "طَعَام", transliteration: "Taʿaam", meaning: "Food", example: "الطَّعَامُ لَذِيذٌ.", category: "Everyday", color: "gold"  },
+  { arabic: "حُبّ", transliteration: "Hubb", meaning: "Love", example: "الحُبُّ جَمِيلٌ.", category: "Feelings", color: "sage"  },
+  { arabic: "فَرَح", transliteration: "Farah", meaning: "Joy", example: "أَشْعُرُ بِالْفَرَحِ.", category: "Feelings", color: "blue"  },
+  { arabic: "سَلَام", transliteration: "Salaam", meaning: "Peace", example: "السَّلَامُ عَلَيْكُمْ.", category: "Greetings", color: "blue"  },
+  { arabic: "مِنْ فَضْلِكَ", transliteration: "Min fadlik", meaning: "Please", example: "مِنْ فَضْلِكَ، أَعِدِ السُّؤَالَ.", category: "Polite words", color: "coral"  },
+  { arabic: "مُعَلِّم", transliteration: "Muʿallim", meaning: "Teacher", example: "هَذَا مُعَلِّمِي.", category: "People", color: "gold"  },
+  { arabic: "حَلِيب", transliteration: "Haleeb", meaning: "Milk", example: "أَشْرَبُ حَلِيبًا دَافِئًا.", category: "Everyday", color: "sage"  },
+  { arabic: "حَدِيقَة", transliteration: "Hadeeqah", meaning: "Park", example: "نَلْعَبُ فِي الْحَدِيقَةِ.", category: "Places", color: "blue"  },
+  { arabic: "دَفْتَر", transliteration: "Daftar", meaning: "Notebook", example: "أَكْتُبُ فِي دَفْتَرِي.", category: "School", color: "coral"  },
+  { arabic: "وَرْدَة", transliteration: "Wardah", meaning: "Flower", example: "هَذِهِ وَرْدَةٌ جَمِيلَةٌ.", category: "Nature", color: "gold"  },
+  { arabic: "كَلْب", transliteration: "Kalb", meaning: "Dog", example: "هَذَا كَلْبٌ لَطِيفٌ.", category: "Animals", color: "sage"  },
+  { arabic: "جَدّ", transliteration: "Jadd", meaning: "Grandfather", example: "جَدِّي يَحْكِي لِي قِصَصًا جَمِيلَةً.", category: "Family", color: "coral" },
+  { arabic: "جَدَّة", transliteration: "Jaddah", meaning: "Grandmother", example: "جَدَّتِي تَخْبِزُ خُبْزًا لَذِيذًا.", category: "Family", color: "gold" },
+  { arabic: "أَخ", transliteration: "Akh", meaning: "Brother", example: "أَخِي أَكْبَرُ مِنِّي.", category: "Family", color: "sage" },
+  { arabic: "أُخْت", transliteration: "Ukht", meaning: "Sister", example: "أُخْتِي تَدْرُسُ فِي الْجَامِعَةِ.", category: "Family", color: "blue" },
+  { arabic: "عَمّ", transliteration: "Amm", meaning: "Uncle (father's brother)", example: "عَمِّي يَعِيشُ فِي مَدِينَةٍ أُخْرَى.", category: "Family", color: "coral" },
+  { arabic: "عَمَّة", transliteration: "Ammah", meaning: "Aunt (father's sister)", example: "عَمَّتِي زَارَتْنَا أَمْسِ.", category: "Family", color: "gold" },
+  { arabic: "خَال", transliteration: "Khaal", meaning: "Uncle (mother's brother)", example: "خَالِي يُحِبُّ الصَّيْدَ.", category: "Family", color: "sage" },
+  { arabic: "خَالَة", transliteration: "Khaalah", meaning: "Aunt (mother's sister)", example: "خَالَتِي تَطْبُخُ جَيِّدًا.", category: "Family", color: "blue" },
+  { arabic: "ابْن", transliteration: "Ibn", meaning: "Son", example: "ابْنِي يَلْعَبُ كُرَةَ الْقَدَمِ.", category: "Family", color: "coral" },
+  { arabic: "ابْنَة", transliteration: "Ibnah", meaning: "Daughter", example: "ابْنَتِي تُحِبُّ الرَّسْمَ.", category: "Family", color: "gold" },
+  { arabic: "زَوْج", transliteration: "Zawj", meaning: "Husband", example: "زَوْجِي يَعْمَلُ فِي الْمُسْتَشْفَى.", category: "Family", color: "sage" },
+  { arabic: "زَوْجَة", transliteration: "Zawjah", meaning: "Wife", example: "زَوْجَتِي مُعَلِّمَةٌ.", category: "Family", color: "blue" },
+  { arabic: "طِفْل", transliteration: "Tifl", meaning: "Baby / Child", example: "الطِّفْلُ يَنَامُ فِي الْمَهْدِ.", category: "Family", color: "coral" },
+  { arabic: "عَائِلَة", transliteration: "A'ilah", meaning: "Family", example: "عَائِلَتِي كَبِيرَةٌ وَسَعِيدَةٌ.", category: "Family", color: "gold" },
+  { arabic: "أَسَد", transliteration: "Asad", meaning: "Lion", example: "الْأَسَدُ مَلِكُ الْغَابَةِ.", category: "Animals", color: "coral" , image: "🦁" },
+  { arabic: "فِيل", transliteration: "Feel", meaning: "Elephant", example: "الْفِيلُ حَيَوَانٌ ضَخْمٌ.", category: "Animals", color: "gold" , image: "🐘" },
+  { arabic: "جَمَل", transliteration: "Jamal", meaning: "Camel", example: "الْجَمَلُ يَعِيشُ فِي الصَّحْرَاءِ.", category: "Animals", color: "sage" , image: "🐫" },
+  { arabic: "حِصَان", transliteration: "Hisaan", meaning: "Horse", example: "الْحِصَانُ يَجْرِي بِسُرْعَةٍ.", category: "Animals", color: "blue" , image: "🐴" },
+  { arabic: "بَقَرَة", transliteration: "Baqarah", meaning: "Cow", example: "الْبَقَرَةُ تُعْطِينَا الْحَلِيبَ.", category: "Animals", color: "coral" , image: "🐄" },
+  { arabic: "خَرُوف", transliteration: "Kharoof", meaning: "Sheep", example: "الْخَرُوفُ صُوفُهُ نَاعِمٌ.", category: "Animals", color: "gold" , image: "🐑" },
+  { arabic: "أَرْنَب", transliteration: "Arnab", meaning: "Rabbit", example: "الْأَرْنَبُ يُحِبُّ الْجَزَرَ.", category: "Animals", color: "sage" , image: "🐰" },
+  { arabic: "طَائِر", transliteration: "Taa'ir", meaning: "Bird", example: "الطَّائِرُ يُغَرِّدُ فَوْقَ الشَّجَرَةِ.", category: "Animals", color: "blue" , image: "🐦" },
+  { arabic: "سَمَكَة", transliteration: "Samakah", meaning: "Fish", example: "السَّمَكَةُ تَسْبَحُ فِي الْبَحْرِ.", category: "Animals", color: "coral" , image: "🐟" },
+  { arabic: "دَجَاجَة", transliteration: "Dajaajah", meaning: "Chicken", example: "الدَّجَاجَةُ تَضَعُ الْبَيْضَ.", category: "Animals", color: "gold" , image: "🐔" },
+  { arabic: "بَطَّة", transliteration: "Battah", meaning: "Duck", example: "الْبَطَّةُ تَسْبَحُ فِي الْبِرْكَةِ.", category: "Animals", color: "sage" , image: "🦆" },
+  { arabic: "قِرْد", transliteration: "Qird", meaning: "Monkey", example: "الْقِرْدُ يَتَسَلَّقُ الْأَشْجَارَ.", category: "Animals", color: "blue" , image: "🐒" },
+  { arabic: "دُبّ", transliteration: "Dubb", meaning: "Bear", example: "الدُّبُّ كَبِيرٌ وَقَوِيٌّ.", category: "Animals", color: "coral" , image: "🐻" },
+  { arabic: "نَمِر", transliteration: "Namir", meaning: "Tiger", example: "النَّمِرُ سَرِيعٌ جِدًّا.", category: "Animals", color: "gold" , image: "🐯" },
+  { arabic: "فَأْر", transliteration: "Fa'r", meaning: "Mouse", example: "الْفَأْرُ صَغِيرٌ وَسَرِيعٌ.", category: "Animals", color: "sage" , image: "🐭" },
+  { arabic: "ثَعْبَان", transliteration: "Thu'baan", meaning: "Snake", example: "الثُّعْبَانُ يَزْحَفُ عَلَى الْأَرْضِ.", category: "Animals", color: "blue" , image: "🐍" },
+  { arabic: "سُلَحْفَاة", transliteration: "Sulahfah", meaning: "Turtle", example: "السُّلَحْفَاةُ تَمْشِي بِبُطْءٍ.", category: "Animals", color: "coral" , image: "🐢" },
+  { arabic: "ضِفْدَع", transliteration: "Difda'", meaning: "Frog", example: "الضِّفْدَعُ يَقْفِزُ عَالِيًا.", category: "Animals", color: "gold" , image: "🐸" },
+  { arabic: "حِمَار", transliteration: "Himaar", meaning: "Donkey", example: "الْحِمَارُ يَحْمِلُ الْأَغْرَاضَ.", category: "Animals", color: "sage" , image: "🫏" },
+  { arabic: "ثَعْلَب", transliteration: "Tha'lab", meaning: "Fox", example: "الثَّعْلَبُ ذَكِيٌّ وَمَاكِرٌ.", category: "Animals", color: "blue" , image: "🦊" },
+  { arabic: "ذِئْب", transliteration: "Thi'b", meaning: "Wolf", example: "الذِّئْبُ يَعِيشُ فِي قَطِيعٍ.", category: "Animals", color: "coral" , image: "🐺" },
+  { arabic: "غَزَال", transliteration: "Ghazaal", meaning: "Deer", example: "الْغَزَالُ يَجْرِي بِرَشَاقَةٍ.", category: "Animals", color: "gold" , image: "🦌" },
+  { arabic: "تُفَّاح", transliteration: "Tuffaah", meaning: "Apple", example: "أَكَلْتُ تُفَّاحَةً حَمْرَاءَ.", category: "Fruits", color: "sage" , image: "🍎" },
+  { arabic: "مَوْز", transliteration: "Mawz", meaning: "Banana", example: "الْمَوْزُ غَنِيٌّ بِالطَّاقَةِ.", category: "Fruits", color: "blue" , image: "🍌" },
+  { arabic: "بُرْتُقَال", transliteration: "Burtuqaal", meaning: "Orange", example: "شَرِبْتُ عَصِيرَ الْبُرْتُقَالِ.", category: "Fruits", color: "coral" , image: "🍊" },
+  { arabic: "عِنَب", transliteration: "Inab", meaning: "Grape", example: "الْعِنَبُ حُلْوٌ وَطَازَجٌ.", category: "Fruits", color: "gold" , image: "🍇" },
+  { arabic: "بَطِّيخ", transliteration: "Battikh", meaning: "Watermelon", example: "الْبَطِّيخُ لَذِيذٌ فِي الصَّيْفِ.", category: "Fruits", color: "sage" , image: "🍉" },
+  { arabic: "فَرَاوْلَة", transliteration: "Frawlah", meaning: "Strawberry", example: "الْفَرَاوْلَةُ حَمْرَاءُ وَحُلْوَةٌ.", category: "Fruits", color: "blue" , image: "🍓" },
+  { arabic: "مَانْجَا", transliteration: "Mangaa", meaning: "Mango", example: "الْمَانْجَا فَاكِهَةٌ اسْتِوَائِيَّةٌ.", category: "Fruits", color: "coral" , image: "🥭" },
+  { arabic: "أَنَانَاس", transliteration: "Ananaas", meaning: "Pineapple", example: "الْأَنَانَاسُ حَامِضٌ وَحُلْوٌ.", category: "Fruits", color: "gold" , image: "🍍" },
+  { arabic: "كُمَّثْرَى", transliteration: "Kummathra", meaning: "Pear", example: "الْكُمَّثْرَى طَرِيَّةٌ وَعَصِيرِيَّةٌ.", category: "Fruits", color: "sage" , image: "🍐" },
+  { arabic: "خَوْخ", transliteration: "Khawkh", meaning: "Peach", example: "الْخَوْخُ فَاكِهَةُ الصَّيْفِ.", category: "Fruits", color: "blue" , image: "🍑" },
+  { arabic: "كَرَز", transliteration: "Karaz", meaning: "Cherry", example: "الْكَرَزُ صَغِيرٌ وَلَذِيذٌ.", category: "Fruits", color: "coral" , image: "🍒" },
+  { arabic: "لَيْمُون", transliteration: "Laymoon", meaning: "Lemon", example: "أُضِيفُ اللَّيْمُونَ إِلَى الشَّايِ.", category: "Fruits", color: "gold" , image: "🍋" },
+  { arabic: "تِين", transliteration: "Teen", meaning: "Fig", example: "التِّينُ غَنِيٌّ بِالْفَوَائِدِ.", category: "Fruits", color: "sage" },
+  { arabic: "تَمْر", transliteration: "Tamr", meaning: "Date", example: "نَأْكُلُ التَّمْرَ فِي رَمَضَانَ.", category: "Fruits", color: "blue" },
+  { arabic: "رُمَّان", transliteration: "Rummaan", meaning: "Pomegranate", example: "الرُّمَّانُ مَلِيءٌ بِالْحَبَّاتِ.", category: "Fruits", color: "coral" },
+  { arabic: "مِشْمِش", transliteration: "Mishmish", meaning: "Apricot", example: "الْمِشْمِشُ لَذِيذٌ حِينَ يَنْضَجُ.", category: "Fruits", color: "gold" },
+  { arabic: "بَرْقُوق", transliteration: "Barqooq", meaning: "Plum", example: "الْبَرْقُوقُ حُلْوٌ وَحَامِضٌ قَلِيلًا.", category: "Fruits", color: "sage" },
+  { arabic: "جَوْزُ الْهِنْد", transliteration: "Jawz al-Hind", meaning: "Coconut", example: "جَوْزُ الْهِنْدِ يَحْتَوِي عَلَى مَاءٍ لَذِيذٍ.", category: "Fruits", color: "blue" , image: "🥥" },
+  { arabic: "شَمَّام", transliteration: "Shammaam", meaning: "Melon", example: "الشَّمَّامُ مُنْعِشٌ فِي الصَّيْفِ.", category: "Fruits", color: "coral" , image: "🍈" },
+  { arabic: "كِيوِي", transliteration: "Kiwi", meaning: "Kiwi", example: "الْكِيوِي أَخْضَرُ مِنْ الدَّاخِلِ.", category: "Fruits", color: "gold" , image: "🥝" },
 
 ];
 
@@ -158,110 +156,110 @@ const vocabulary: VocabularyItem[] = [
 const dailyLessonMeanings = ["Hello", "Welcome", "Thank you", "Yes", "No", "Goodbye"];
 
 const englishVocabulary: VocabularyItem[] = [
-  { arabic: "Hello", transliteration: "Hello", meaning: "مَرْحَبًا", example: "Hello! How are you?", category: "Greetings", color: "coral" , colloquial: "هَلَا", colloquialTransliteration: "Hala" },
-  { arabic: "Thank you", transliteration: "Thank you", meaning: "شُكْرًا", example: "Thank you very much.", category: "Polite words", color: "gold" , colloquial: "مَشْكُور", colloquialTransliteration: "Mashkoor" },
-  { arabic: "Friend", transliteration: "Friend", meaning: "صَدِيق", example: "This is my friend.", category: "People", color: "sage" , colloquial: "صَاحِب", colloquialTransliteration: "Saahib" },
-  { arabic: "Water", transliteration: "Water", meaning: "مَاء", example: "I want a glass of water.", category: "Everyday", color: "blue" , colloquial: "مَاي", colloquialTransliteration: "Maay" },
-  { arabic: "House", transliteration: "House", meaning: "بَيْت", example: "This is my house.", category: "Places", color: "coral" , colloquial: "بَيْت", colloquialTransliteration: "Bayt" },
-  { arabic: "Book", transliteration: "Book", meaning: "كِتَاب", example: "I read a book.", category: "School", color: "gold" , colloquial: "كِتَاب", colloquialTransliteration: "Kitaab" },
-  { arabic: "Sun", transliteration: "Sun", meaning: "شَمْس", example: "The sun is bright.", category: "Nature", color: "sage" , colloquial: "شَمْس", colloquialTransliteration: "Shams" },
-  { arabic: "Cat", transliteration: "Cat", meaning: "قِطَّة", example: "This is a small cat.", category: "Animals", color: "blue" , colloquial: "بَسَّة", colloquialTransliteration: "Bissah" },
-  { arabic: "Yes", transliteration: "Yes", meaning: "نَعَم", example: "Yes, I like Arabic.", category: "Useful", color: "coral" , colloquial: "إِي", colloquialTransliteration: "Ee" },
-  { arabic: "No", transliteration: "No", meaning: "لَا", example: "No, thank you.", category: "Useful", color: "gold" , colloquial: "لَا", colloquialTransliteration: "Laa" },
-  { arabic: "Morning", transliteration: "Morning", meaning: "صَبَاح", example: "Good morning!", category: "Time", color: "sage" , colloquial: "صَبَاح", colloquialTransliteration: "Sabaah" },
-  { arabic: "Night", transliteration: "Night", meaning: "لَيْل", example: "Good night.", category: "Time", color: "blue" , colloquial: "لَيْل", colloquialTransliteration: "Layl" },
-  { arabic: "School", transliteration: "School", meaning: "مَدْرَسَة", example: "I go to school.", category: "Places", color: "coral" , colloquial: "مَدْرَسَة", colloquialTransliteration: "Madrasah" },
-  { arabic: "Pen", transliteration: "Pen", meaning: "قَلَم", example: "This is my pen.", category: "School", color: "gold" , colloquial: "قَلَم", colloquialTransliteration: "Qalam" },
-  { arabic: "Ball", transliteration: "Ball", meaning: "كُرَة", example: "I play with a ball.", category: "Play", color: "sage" , colloquial: "طَابَة", colloquialTransliteration: "Taabah" },
-  { arabic: "Mother", transliteration: "Mother", meaning: "أُمّ", example: "My mother reads.", category: "Family", color: "blue" , colloquial: "مَاما", colloquialTransliteration: "Maama" },
-  { arabic: "Father", transliteration: "Father", meaning: "أَب", example: "My father is at home.", category: "Family", color: "coral" , colloquial: "أَبُويَ", colloquialTransliteration: "Abuy" },
-  { arabic: "Food", transliteration: "Food", meaning: "طَعَام", example: "The food is delicious.", category: "Everyday", color: "gold" , colloquial: "أَكَل", colloquialTransliteration: "Akil" },
-  { arabic: "Love", transliteration: "Love", meaning: "حُبّ", example: "Love is beautiful.", category: "Feelings", color: "sage" , colloquial: "حُبّ", colloquialTransliteration: "Hubb" },
-  { arabic: "Joy", transliteration: "Joy", meaning: "فَرَح", example: "I feel joy.", category: "Feelings", color: "blue" , colloquial: "فَرَح", colloquialTransliteration: "Farah" },
-  { arabic: "Peace", transliteration: "Peace", meaning: "سَلَام", example: "Peace begins with kindness.", category: "Greetings", color: "blue" , colloquial: "سَلَام", colloquialTransliteration: "Salaam" },
-  { arabic: "Please", transliteration: "Please", meaning: "مِنْ فَضْلِكَ", example: "Please repeat the question.", category: "Polite words", color: "coral" , colloquial: "لَو سَمَحْت", colloquialTransliteration: "Law samaht" },
-  { arabic: "Teacher", transliteration: "Teacher", meaning: "مُعَلِّم", example: "This is my teacher.", category: "People", color: "gold" , colloquial: "مُعَلِّم", colloquialTransliteration: "Mu'allim" },
-  { arabic: "Milk", transliteration: "Milk", meaning: "حَلِيب", example: "I drink warm milk.", category: "Everyday", color: "sage" , colloquial: "حَلِيب", colloquialTransliteration: "Haleeb" },
-  { arabic: "Park", transliteration: "Park", meaning: "حَدِيقَة", example: "We play in the park.", category: "Places", color: "blue" , colloquial: "حَدِيقَة", colloquialTransliteration: "Hadeeqah" },
-  { arabic: "Notebook", transliteration: "Notebook", meaning: "دَفْتَر", example: "I write in my notebook.", category: "School", color: "coral" , colloquial: "دَفْتَر", colloquialTransliteration: "Daftar" },
-  { arabic: "Flower", transliteration: "Flower", meaning: "وَرْدَة", example: "This flower is beautiful.", category: "Nature", color: "gold" , colloquial: "وَرْدَة", colloquialTransliteration: "Wardah" },
-  { arabic: "Dog", transliteration: "Dog", meaning: "كَلْب", example: "This is a friendly dog.", category: "Animals", color: "sage" , colloquial: "كَلْب", colloquialTransliteration: "Kalb" },
-  { arabic: "Grandfather", transliteration: "Grandfather", meaning: "جَدّ", example: "My grandfather tells great stories.", category: "Family", color: "coral", colloquial: "جَد", colloquialTransliteration: "Yad" },
-  { arabic: "Grandmother", transliteration: "Grandmother", meaning: "جَدَّة", example: "My grandmother bakes bread.", category: "Family", color: "gold", colloquial: "حَبُّوبَة", colloquialTransliteration: "Habboubah" },
-  { arabic: "Brother", transliteration: "Brother", meaning: "أَخ", example: "My brother is older than me.", category: "Family", color: "sage", colloquial: "خُوي", colloquialTransliteration: "Khuy" },
-  { arabic: "Sister", transliteration: "Sister", meaning: "أُخْت", example: "My sister studies at university.", category: "Family", color: "blue", colloquial: "أُخْتِي", colloquialTransliteration: "Ukhty" },
-  { arabic: "Uncle (father's brother)", transliteration: "Uncle (father's brother)", meaning: "عَمّ", example: "My uncle lives in another city.", category: "Family", color: "coral", colloquial: "عَمّ", colloquialTransliteration: "Amm" },
-  { arabic: "Aunt (father's sister)", transliteration: "Aunt (father's sister)", meaning: "عَمَّة", example: "My aunt visited us yesterday.", category: "Family", color: "gold", colloquial: "عَمَّة", colloquialTransliteration: "Ammah" },
-  { arabic: "Uncle (mother's brother)", transliteration: "Uncle (mother's brother)", meaning: "خَال", example: "My uncle loves hunting.", category: "Family", color: "sage", colloquial: "خَال", colloquialTransliteration: "Khaal" },
-  { arabic: "Aunt (mother's sister)", transliteration: "Aunt (mother's sister)", meaning: "خَالَة", example: "My aunt cooks very well.", category: "Family", color: "blue", colloquial: "خَالَة", colloquialTransliteration: "Khaalah" },
-  { arabic: "Son", transliteration: "Son", meaning: "ابْن", example: "My son plays football.", category: "Family", color: "coral", colloquial: "وَلَد", colloquialTransliteration: "Walad" },
-  { arabic: "Daughter", transliteration: "Daughter", meaning: "ابْنَة", example: "My daughter loves drawing.", category: "Family", color: "gold", colloquial: "بِنْت", colloquialTransliteration: "Bint" },
-  { arabic: "Husband", transliteration: "Husband", meaning: "زَوْج", example: "My husband works at the hospital.", category: "Family", color: "sage", colloquial: "رَيَّال", colloquialTransliteration: "Rayyal" },
-  { arabic: "Wife", transliteration: "Wife", meaning: "زَوْجَة", example: "My wife is a teacher.", category: "Family", color: "blue", colloquial: "مَرَة", colloquialTransliteration: "Marah" },
-  { arabic: "Baby / Child", transliteration: "Baby / Child", meaning: "طِفْل", example: "The baby sleeps in the crib.", category: "Family", color: "coral", colloquial: "يَهَال", colloquialTransliteration: "Yihal" },
-  { arabic: "Family", transliteration: "Family", meaning: "عَائِلَة", example: "My family is big and happy.", category: "Family", color: "gold", colloquial: "أَهْل", colloquialTransliteration: "Ahal" },
-  { arabic: "Lion", transliteration: "Lion", meaning: "أَسَد", example: "The lion is the king of the jungle.", category: "Animals", color: "coral", colloquial: "أَسَد", colloquialTransliteration: "Asad" , image: "🦁" },
-  { arabic: "Elephant", transliteration: "Elephant", meaning: "فِيل", example: "The elephant is a huge animal.", category: "Animals", color: "gold", colloquial: "فِيل", colloquialTransliteration: "Feel" , image: "🐘" },
-  { arabic: "Camel", transliteration: "Camel", meaning: "جَمَل", example: "The camel lives in the desert.", category: "Animals", color: "sage", colloquial: "جَمَل", colloquialTransliteration: "Jamal" , image: "🐫" },
-  { arabic: "Horse", transliteration: "Horse", meaning: "حِصَان", example: "The horse runs very fast.", category: "Animals", color: "blue", colloquial: "خَيْل", colloquialTransliteration: "Khayl" , image: "🐴" },
-  { arabic: "Cow", transliteration: "Cow", meaning: "بَقَرَة", example: "The cow gives us milk.", category: "Animals", color: "coral", colloquial: "بَقَرَة", colloquialTransliteration: "Baqarah" , image: "🐄" },
-  { arabic: "Sheep", transliteration: "Sheep", meaning: "خَرُوف", example: "The sheep has soft wool.", category: "Animals", color: "gold", colloquial: "خَرُوف", colloquialTransliteration: "Kharoof" , image: "🐑" },
-  { arabic: "Rabbit", transliteration: "Rabbit", meaning: "أَرْنَب", example: "The rabbit loves carrots.", category: "Animals", color: "sage", colloquial: "أَرْنَب", colloquialTransliteration: "Arnab" , image: "🐰" },
-  { arabic: "Bird", transliteration: "Bird", meaning: "طَائِر", example: "The bird sings on the tree.", category: "Animals", color: "blue", colloquial: "طِير", colloquialTransliteration: "Teer" , image: "🐦" },
-  { arabic: "Fish", transliteration: "Fish", meaning: "سَمَكَة", example: "The fish swims in the sea.", category: "Animals", color: "coral", colloquial: "سَمَكَة", colloquialTransliteration: "Samakah" , image: "🐟" },
-  { arabic: "Chicken", transliteration: "Chicken", meaning: "دَجَاجَة", example: "The chicken lays eggs.", category: "Animals", color: "gold", colloquial: "فَرُّوج", colloquialTransliteration: "Farrouj" , image: "🐔" },
-  { arabic: "Duck", transliteration: "Duck", meaning: "بَطَّة", example: "The duck swims in the pond.", category: "Animals", color: "sage", colloquial: "بَطَّة", colloquialTransliteration: "Battah" , image: "🦆" },
-  { arabic: "Monkey", transliteration: "Monkey", meaning: "قِرْد", example: "The monkey climbs the trees.", category: "Animals", color: "blue", colloquial: "قِرْد", colloquialTransliteration: "Qird" , image: "🐒" },
-  { arabic: "Bear", transliteration: "Bear", meaning: "دُبّ", example: "The bear is big and strong.", category: "Animals", color: "coral", colloquial: "دُبّ", colloquialTransliteration: "Dubb" , image: "🐻" },
-  { arabic: "Tiger", transliteration: "Tiger", meaning: "نَمِر", example: "The tiger is very fast.", category: "Animals", color: "gold", colloquial: "نَمِر", colloquialTransliteration: "Namir" , image: "🐯" },
-  { arabic: "Mouse", transliteration: "Mouse", meaning: "فَأْر", example: "The mouse is small and quick.", category: "Animals", color: "sage", colloquial: "فَار", colloquialTransliteration: "Faar" , image: "🐭" },
-  { arabic: "Snake", transliteration: "Snake", meaning: "ثَعْبَان", example: "The snake crawls on the ground.", category: "Animals", color: "blue", colloquial: "حَيَّة", colloquialTransliteration: "Hayyah" , image: "🐍" },
-  { arabic: "Turtle", transliteration: "Turtle", meaning: "سُلَحْفَاة", example: "The turtle walks slowly.", category: "Animals", color: "coral", colloquial: "سُلَحْفَاة", colloquialTransliteration: "Sulahfah" , image: "🐢" },
-  { arabic: "Frog", transliteration: "Frog", meaning: "ضِفْدَع", example: "The frog jumps high.", category: "Animals", color: "gold", colloquial: "ضِفْدَع", colloquialTransliteration: "Difda'" , image: "🐸" },
-  { arabic: "Donkey", transliteration: "Donkey", meaning: "حِمَار", example: "The donkey carries the load.", category: "Animals", color: "sage", colloquial: "حِمَار", colloquialTransliteration: "Himaar" , image: "🫏" },
-  { arabic: "Fox", transliteration: "Fox", meaning: "ثَعْلَب", example: "The fox is smart and cunning.", category: "Animals", color: "blue", colloquial: "ثَعْلَب", colloquialTransliteration: "Tha'lab" , image: "🦊" },
-  { arabic: "Wolf", transliteration: "Wolf", meaning: "ذِئْب", example: "The wolf lives in a pack.", category: "Animals", color: "coral", colloquial: "ذِيب", colloquialTransliteration: "Theeb" , image: "🐺" },
-  { arabic: "Deer", transliteration: "Deer", meaning: "غَزَال", example: "The deer runs gracefully.", category: "Animals", color: "gold", colloquial: "غَزَال", colloquialTransliteration: "Ghazaal" , image: "🦌" },
-  { arabic: "Apple", transliteration: "Apple", meaning: "تُفَّاح", example: "I ate a red apple.", category: "Fruits", color: "sage", colloquial: "تُفَّاح", colloquialTransliteration: "Tuffaah" , image: "🍎" },
-  { arabic: "Banana", transliteration: "Banana", meaning: "مَوْز", example: "The banana is full of energy.", category: "Fruits", color: "blue", colloquial: "مَوْز", colloquialTransliteration: "Mawz" , image: "🍌" },
-  { arabic: "Orange", transliteration: "Orange", meaning: "بُرْتُقَال", example: "I drank orange juice.", category: "Fruits", color: "coral", colloquial: "بُرْتُقَال", colloquialTransliteration: "Burtuqaal" , image: "🍊" },
-  { arabic: "Grape", transliteration: "Grape", meaning: "عِنَب", example: "The grape is sweet and fresh.", category: "Fruits", color: "gold", colloquial: "عِنَب", colloquialTransliteration: "Inab" , image: "🍇" },
-  { arabic: "Watermelon", transliteration: "Watermelon", meaning: "بَطِّيخ", example: "Watermelon is delicious in summer.", category: "Fruits", color: "sage", colloquial: "حَبْحَب", colloquialTransliteration: "Habhab" , image: "🍉" },
-  { arabic: "Strawberry", transliteration: "Strawberry", meaning: "فَرَاوْلَة", example: "The strawberry is red and sweet.", category: "Fruits", color: "blue", colloquial: "فَرَاوْلَة", colloquialTransliteration: "Frawlah" , image: "🍓" },
-  { arabic: "Mango", transliteration: "Mango", meaning: "مَانْجَا", example: "Mango is a tropical fruit.", category: "Fruits", color: "coral", colloquial: "مَانْجَا", colloquialTransliteration: "Mangaa" , image: "🥭" },
-  { arabic: "Pineapple", transliteration: "Pineapple", meaning: "أَنَانَاس", example: "Pineapple is sour and sweet.", category: "Fruits", color: "gold", colloquial: "أَنَانَاس", colloquialTransliteration: "Ananaas" , image: "🍍" },
-  { arabic: "Pear", transliteration: "Pear", meaning: "كُمَّثْرَى", example: "The pear is soft and juicy.", category: "Fruits", color: "sage", colloquial: "كُمَّثْرَى", colloquialTransliteration: "Kummathra" , image: "🍐" },
-  { arabic: "Peach", transliteration: "Peach", meaning: "خَوْخ", example: "Peach is a summer fruit.", category: "Fruits", color: "blue", colloquial: "خَوْخ", colloquialTransliteration: "Khawkh" , image: "🍑" },
-  { arabic: "Cherry", transliteration: "Cherry", meaning: "كَرَز", example: "The cherry is small and tasty.", category: "Fruits", color: "coral", colloquial: "كَرَز", colloquialTransliteration: "Karaz" , image: "🍒" },
-  { arabic: "Lemon", transliteration: "Lemon", meaning: "لَيْمُون", example: "I add lemon to my tea.", category: "Fruits", color: "gold", colloquial: "لَيْمُون", colloquialTransliteration: "Laymoon" , image: "🍋" },
-  { arabic: "Fig", transliteration: "Fig", meaning: "تِين", example: "Figs are rich in benefits.", category: "Fruits", color: "sage", colloquial: "تِين", colloquialTransliteration: "Teen" },
-  { arabic: "Date", transliteration: "Date", meaning: "تَمْر", example: "We eat dates in Ramadan.", category: "Fruits", color: "blue", colloquial: "تَمْر", colloquialTransliteration: "Tamr" },
-  { arabic: "Pomegranate", transliteration: "Pomegranate", meaning: "رُمَّان", example: "The pomegranate is full of seeds.", category: "Fruits", color: "coral", colloquial: "رُمَّان", colloquialTransliteration: "Rummaan" },
-  { arabic: "Apricot", transliteration: "Apricot", meaning: "مِشْمِش", example: "Apricot is tasty when ripe.", category: "Fruits", color: "gold", colloquial: "مِشْمِش", colloquialTransliteration: "Mishmish" },
-  { arabic: "Plum", transliteration: "Plum", meaning: "بَرْقُوق", example: "The plum is sweet and a bit sour.", category: "Fruits", color: "sage", colloquial: "بَرْقُوق", colloquialTransliteration: "Barqooq" },
-  { arabic: "Coconut", transliteration: "Coconut", meaning: "جَوْزُ الْهِنْد", example: "Coconut has tasty water inside.", category: "Fruits", color: "blue", colloquial: "نَارْجِيل", colloquialTransliteration: "Narjeel" , image: "🥥" },
-  { arabic: "Melon", transliteration: "Melon", meaning: "شَمَّام", example: "Melon is refreshing in summer.", category: "Fruits", color: "coral", colloquial: "شَمَّام", colloquialTransliteration: "Shammaam" , image: "🍈" },
-  { arabic: "Kiwi", transliteration: "Kiwi", meaning: "كِيوِي", example: "The kiwi is green inside.", category: "Fruits", color: "gold", colloquial: "كِيوِي", colloquialTransliteration: "Kiwi" , image: "🥝" },
+  { arabic: "Hello", transliteration: "Hello", meaning: "مَرْحَبًا", example: "Hello! How are you?", category: "Greetings", color: "coral"  },
+  { arabic: "Thank you", transliteration: "Thank you", meaning: "شُكْرًا", example: "Thank you very much.", category: "Polite words", color: "gold"  },
+  { arabic: "Friend", transliteration: "Friend", meaning: "صَدِيق", example: "This is my friend.", category: "People", color: "sage"  },
+  { arabic: "Water", transliteration: "Water", meaning: "مَاء", example: "I want a glass of water.", category: "Everyday", color: "blue"  },
+  { arabic: "House", transliteration: "House", meaning: "بَيْت", example: "This is my house.", category: "Places", color: "coral"  },
+  { arabic: "Book", transliteration: "Book", meaning: "كِتَاب", example: "I read a book.", category: "School", color: "gold"  },
+  { arabic: "Sun", transliteration: "Sun", meaning: "شَمْس", example: "The sun is bright.", category: "Nature", color: "sage"  },
+  { arabic: "Cat", transliteration: "Cat", meaning: "قِطَّة", example: "This is a small cat.", category: "Animals", color: "blue"  },
+  { arabic: "Yes", transliteration: "Yes", meaning: "نَعَم", example: "Yes, I like Arabic.", category: "Useful", color: "coral"  },
+  { arabic: "No", transliteration: "No", meaning: "لَا", example: "No, thank you.", category: "Useful", color: "gold"  },
+  { arabic: "Morning", transliteration: "Morning", meaning: "صَبَاح", example: "Good morning!", category: "Time", color: "sage"  },
+  { arabic: "Night", transliteration: "Night", meaning: "لَيْل", example: "Good night.", category: "Time", color: "blue"  },
+  { arabic: "School", transliteration: "School", meaning: "مَدْرَسَة", example: "I go to school.", category: "Places", color: "coral"  },
+  { arabic: "Pen", transliteration: "Pen", meaning: "قَلَم", example: "This is my pen.", category: "School", color: "gold"  },
+  { arabic: "Ball", transliteration: "Ball", meaning: "كُرَة", example: "I play with a ball.", category: "Play", color: "sage"  },
+  { arabic: "Mother", transliteration: "Mother", meaning: "أُمّ", example: "My mother reads.", category: "Family", color: "blue"  },
+  { arabic: "Father", transliteration: "Father", meaning: "أَب", example: "My father is at home.", category: "Family", color: "coral"  },
+  { arabic: "Food", transliteration: "Food", meaning: "طَعَام", example: "The food is delicious.", category: "Everyday", color: "gold"  },
+  { arabic: "Love", transliteration: "Love", meaning: "حُبّ", example: "Love is beautiful.", category: "Feelings", color: "sage"  },
+  { arabic: "Joy", transliteration: "Joy", meaning: "فَرَح", example: "I feel joy.", category: "Feelings", color: "blue"  },
+  { arabic: "Peace", transliteration: "Peace", meaning: "سَلَام", example: "Peace begins with kindness.", category: "Greetings", color: "blue"  },
+  { arabic: "Please", transliteration: "Please", meaning: "مِنْ فَضْلِكَ", example: "Please repeat the question.", category: "Polite words", color: "coral"  },
+  { arabic: "Teacher", transliteration: "Teacher", meaning: "مُعَلِّم", example: "This is my teacher.", category: "People", color: "gold"  },
+  { arabic: "Milk", transliteration: "Milk", meaning: "حَلِيب", example: "I drink warm milk.", category: "Everyday", color: "sage"  },
+  { arabic: "Park", transliteration: "Park", meaning: "حَدِيقَة", example: "We play in the park.", category: "Places", color: "blue"  },
+  { arabic: "Notebook", transliteration: "Notebook", meaning: "دَفْتَر", example: "I write in my notebook.", category: "School", color: "coral"  },
+  { arabic: "Flower", transliteration: "Flower", meaning: "وَرْدَة", example: "This flower is beautiful.", category: "Nature", color: "gold"  },
+  { arabic: "Dog", transliteration: "Dog", meaning: "كَلْب", example: "This is a friendly dog.", category: "Animals", color: "sage"  },
+  { arabic: "Grandfather", transliteration: "Grandfather", meaning: "جَدّ", example: "My grandfather tells great stories.", category: "Family", color: "coral" },
+  { arabic: "Grandmother", transliteration: "Grandmother", meaning: "جَدَّة", example: "My grandmother bakes bread.", category: "Family", color: "gold" },
+  { arabic: "Brother", transliteration: "Brother", meaning: "أَخ", example: "My brother is older than me.", category: "Family", color: "sage" },
+  { arabic: "Sister", transliteration: "Sister", meaning: "أُخْت", example: "My sister studies at university.", category: "Family", color: "blue" },
+  { arabic: "Uncle (father's brother)", transliteration: "Uncle (father's brother)", meaning: "عَمّ", example: "My uncle lives in another city.", category: "Family", color: "coral" },
+  { arabic: "Aunt (father's sister)", transliteration: "Aunt (father's sister)", meaning: "عَمَّة", example: "My aunt visited us yesterday.", category: "Family", color: "gold" },
+  { arabic: "Uncle (mother's brother)", transliteration: "Uncle (mother's brother)", meaning: "خَال", example: "My uncle loves hunting.", category: "Family", color: "sage" },
+  { arabic: "Aunt (mother's sister)", transliteration: "Aunt (mother's sister)", meaning: "خَالَة", example: "My aunt cooks very well.", category: "Family", color: "blue" },
+  { arabic: "Son", transliteration: "Son", meaning: "ابْن", example: "My son plays football.", category: "Family", color: "coral" },
+  { arabic: "Daughter", transliteration: "Daughter", meaning: "ابْنَة", example: "My daughter loves drawing.", category: "Family", color: "gold" },
+  { arabic: "Husband", transliteration: "Husband", meaning: "زَوْج", example: "My husband works at the hospital.", category: "Family", color: "sage" },
+  { arabic: "Wife", transliteration: "Wife", meaning: "زَوْجَة", example: "My wife is a teacher.", category: "Family", color: "blue" },
+  { arabic: "Baby / Child", transliteration: "Baby / Child", meaning: "طِفْل", example: "The baby sleeps in the crib.", category: "Family", color: "coral" },
+  { arabic: "Family", transliteration: "Family", meaning: "عَائِلَة", example: "My family is big and happy.", category: "Family", color: "gold" },
+  { arabic: "Lion", transliteration: "Lion", meaning: "أَسَد", example: "The lion is the king of the jungle.", category: "Animals", color: "coral" , image: "🦁" },
+  { arabic: "Elephant", transliteration: "Elephant", meaning: "فِيل", example: "The elephant is a huge animal.", category: "Animals", color: "gold" , image: "🐘" },
+  { arabic: "Camel", transliteration: "Camel", meaning: "جَمَل", example: "The camel lives in the desert.", category: "Animals", color: "sage" , image: "🐫" },
+  { arabic: "Horse", transliteration: "Horse", meaning: "حِصَان", example: "The horse runs very fast.", category: "Animals", color: "blue" , image: "🐴" },
+  { arabic: "Cow", transliteration: "Cow", meaning: "بَقَرَة", example: "The cow gives us milk.", category: "Animals", color: "coral" , image: "🐄" },
+  { arabic: "Sheep", transliteration: "Sheep", meaning: "خَرُوف", example: "The sheep has soft wool.", category: "Animals", color: "gold" , image: "🐑" },
+  { arabic: "Rabbit", transliteration: "Rabbit", meaning: "أَرْنَب", example: "The rabbit loves carrots.", category: "Animals", color: "sage" , image: "🐰" },
+  { arabic: "Bird", transliteration: "Bird", meaning: "طَائِر", example: "The bird sings on the tree.", category: "Animals", color: "blue" , image: "🐦" },
+  { arabic: "Fish", transliteration: "Fish", meaning: "سَمَكَة", example: "The fish swims in the sea.", category: "Animals", color: "coral" , image: "🐟" },
+  { arabic: "Chicken", transliteration: "Chicken", meaning: "دَجَاجَة", example: "The chicken lays eggs.", category: "Animals", color: "gold" , image: "🐔" },
+  { arabic: "Duck", transliteration: "Duck", meaning: "بَطَّة", example: "The duck swims in the pond.", category: "Animals", color: "sage" , image: "🦆" },
+  { arabic: "Monkey", transliteration: "Monkey", meaning: "قِرْد", example: "The monkey climbs the trees.", category: "Animals", color: "blue" , image: "🐒" },
+  { arabic: "Bear", transliteration: "Bear", meaning: "دُبّ", example: "The bear is big and strong.", category: "Animals", color: "coral" , image: "🐻" },
+  { arabic: "Tiger", transliteration: "Tiger", meaning: "نَمِر", example: "The tiger is very fast.", category: "Animals", color: "gold" , image: "🐯" },
+  { arabic: "Mouse", transliteration: "Mouse", meaning: "فَأْر", example: "The mouse is small and quick.", category: "Animals", color: "sage" , image: "🐭" },
+  { arabic: "Snake", transliteration: "Snake", meaning: "ثَعْبَان", example: "The snake crawls on the ground.", category: "Animals", color: "blue" , image: "🐍" },
+  { arabic: "Turtle", transliteration: "Turtle", meaning: "سُلَحْفَاة", example: "The turtle walks slowly.", category: "Animals", color: "coral" , image: "🐢" },
+  { arabic: "Frog", transliteration: "Frog", meaning: "ضِفْدَع", example: "The frog jumps high.", category: "Animals", color: "gold" , image: "🐸" },
+  { arabic: "Donkey", transliteration: "Donkey", meaning: "حِمَار", example: "The donkey carries the load.", category: "Animals", color: "sage" , image: "🫏" },
+  { arabic: "Fox", transliteration: "Fox", meaning: "ثَعْلَب", example: "The fox is smart and cunning.", category: "Animals", color: "blue" , image: "🦊" },
+  { arabic: "Wolf", transliteration: "Wolf", meaning: "ذِئْب", example: "The wolf lives in a pack.", category: "Animals", color: "coral" , image: "🐺" },
+  { arabic: "Deer", transliteration: "Deer", meaning: "غَزَال", example: "The deer runs gracefully.", category: "Animals", color: "gold" , image: "🦌" },
+  { arabic: "Apple", transliteration: "Apple", meaning: "تُفَّاح", example: "I ate a red apple.", category: "Fruits", color: "sage" , image: "🍎" },
+  { arabic: "Banana", transliteration: "Banana", meaning: "مَوْز", example: "The banana is full of energy.", category: "Fruits", color: "blue" , image: "🍌" },
+  { arabic: "Orange", transliteration: "Orange", meaning: "بُرْتُقَال", example: "I drank orange juice.", category: "Fruits", color: "coral" , image: "🍊" },
+  { arabic: "Grape", transliteration: "Grape", meaning: "عِنَب", example: "The grape is sweet and fresh.", category: "Fruits", color: "gold" , image: "🍇" },
+  { arabic: "Watermelon", transliteration: "Watermelon", meaning: "بَطِّيخ", example: "Watermelon is delicious in summer.", category: "Fruits", color: "sage" , image: "🍉" },
+  { arabic: "Strawberry", transliteration: "Strawberry", meaning: "فَرَاوْلَة", example: "The strawberry is red and sweet.", category: "Fruits", color: "blue" , image: "🍓" },
+  { arabic: "Mango", transliteration: "Mango", meaning: "مَانْجَا", example: "Mango is a tropical fruit.", category: "Fruits", color: "coral" , image: "🥭" },
+  { arabic: "Pineapple", transliteration: "Pineapple", meaning: "أَنَانَاس", example: "Pineapple is sour and sweet.", category: "Fruits", color: "gold" , image: "🍍" },
+  { arabic: "Pear", transliteration: "Pear", meaning: "كُمَّثْرَى", example: "The pear is soft and juicy.", category: "Fruits", color: "sage" , image: "🍐" },
+  { arabic: "Peach", transliteration: "Peach", meaning: "خَوْخ", example: "Peach is a summer fruit.", category: "Fruits", color: "blue" , image: "🍑" },
+  { arabic: "Cherry", transliteration: "Cherry", meaning: "كَرَز", example: "The cherry is small and tasty.", category: "Fruits", color: "coral" , image: "🍒" },
+  { arabic: "Lemon", transliteration: "Lemon", meaning: "لَيْمُون", example: "I add lemon to my tea.", category: "Fruits", color: "gold" , image: "🍋" },
+  { arabic: "Fig", transliteration: "Fig", meaning: "تِين", example: "Figs are rich in benefits.", category: "Fruits", color: "sage" },
+  { arabic: "Date", transliteration: "Date", meaning: "تَمْر", example: "We eat dates in Ramadan.", category: "Fruits", color: "blue" },
+  { arabic: "Pomegranate", transliteration: "Pomegranate", meaning: "رُمَّان", example: "The pomegranate is full of seeds.", category: "Fruits", color: "coral" },
+  { arabic: "Apricot", transliteration: "Apricot", meaning: "مِشْمِش", example: "Apricot is tasty when ripe.", category: "Fruits", color: "gold" },
+  { arabic: "Plum", transliteration: "Plum", meaning: "بَرْقُوق", example: "The plum is sweet and a bit sour.", category: "Fruits", color: "sage" },
+  { arabic: "Coconut", transliteration: "Coconut", meaning: "جَوْزُ الْهِنْد", example: "Coconut has tasty water inside.", category: "Fruits", color: "blue" , image: "🥥" },
+  { arabic: "Melon", transliteration: "Melon", meaning: "شَمَّام", example: "Melon is refreshing in summer.", category: "Fruits", color: "coral" , image: "🍈" },
+  { arabic: "Kiwi", transliteration: "Kiwi", meaning: "كِيوِي", example: "The kiwi is green inside.", category: "Fruits", color: "gold" , image: "🥝" },
 
 ];
 
 const englishLetters: LetterItem[] = [
-  { letter: "A", name: "A", sound: "ay", example: "Apple", exampleMeaning: "تفاحة", color: "coral" }, { letter: "B", name: "B", sound: "bee", example: "Book", exampleMeaning: "كتاب", color: "gold" }, { letter: "C", name: "C", sound: "see", example: "Cat", exampleMeaning: "قطة", color: "sage" }, { letter: "D", name: "D", sound: "dee", example: "Dog", exampleMeaning: "كلب", color: "blue" }, { letter: "E", name: "E", sound: "ee", example: "Egg", exampleMeaning: "بيضة", color: "coral" }, { letter: "F", name: "F", sound: "ef", example: "Fish", exampleMeaning: "سمكة", color: "gold" }, { letter: "G", name: "G", sound: "jee", example: "Gift", exampleMeaning: "هدية", color: "sage" }, { letter: "H", name: "H", sound: "aych", example: "House", exampleMeaning: "بيت", color: "blue" }, { letter: "I", name: "I", sound: "eye", example: "Ice", exampleMeaning: "ثلج", color: "coral" }, { letter: "J", name: "J", sound: "jay", example: "Juice", exampleMeaning: "عصير", color: "gold" }, { letter: "K", name: "K", sound: "kay", example: "Key", exampleMeaning: "مفتاح", color: "sage" }, { letter: "L", name: "L", sound: "el", example: "Lion", exampleMeaning: "أسد", color: "blue" }, { letter: "M", name: "M", sound: "em", example: "Moon", exampleMeaning: "قمر", color: "coral" }, { letter: "N", name: "N", sound: "en", example: "Nose", exampleMeaning: "أنف", color: "gold" }, { letter: "O", name: "O", sound: "oh", example: "Orange", exampleMeaning: "برتقال", color: "sage" }, { letter: "P", name: "P", sound: "pee", example: "Pen", exampleMeaning: "قلم", color: "blue" }, { letter: "Q", name: "Q", sound: "cue", example: "Queen", exampleMeaning: "ملكة", color: "coral" }, { letter: "R", name: "R", sound: "ar", example: "Rose", exampleMeaning: "وردة", color: "gold" }, { letter: "S", name: "S", sound: "es", example: "Sun", exampleMeaning: "شمس", color: "sage" }, { letter: "T", name: "T", sound: "tee", example: "Tree", exampleMeaning: "شجرة", color: "blue" }, { letter: "U", name: "U", sound: "you", example: "Umbrella", exampleMeaning: "مظلة", color: "coral" }, { letter: "V", name: "V", sound: "vee", example: "Van", exampleMeaning: "شاحنة", color: "gold" }, { letter: "W", name: "W", sound: "double-you", example: "Water", exampleMeaning: "ماء", color: "sage" }, { letter: "X", name: "X", sound: "ex", example: "X-ray", exampleMeaning: "أشعة", color: "blue" }, { letter: "Y", name: "Y", sound: "why", example: "Yellow", exampleMeaning: "أصفر", color: "coral" }, { letter: "Z", name: "Z", sound: "zee", example: "Zoo", exampleMeaning: "حديقة حيوان", color: "gold" },
+  { letter: "A", name: "A", sound: "ay", example: "Apple", exampleMeaning: "تُفَّاحَة", color: "coral" }, { letter: "B", name: "B", sound: "bee", example: "Book", exampleMeaning: "كِتَاب", color: "gold" }, { letter: "C", name: "C", sound: "see", example: "Cat", exampleMeaning: "قِطَّة", color: "sage" }, { letter: "D", name: "D", sound: "dee", example: "Dog", exampleMeaning: "كَلْب", color: "blue" }, { letter: "E", name: "E", sound: "ee", example: "Egg", exampleMeaning: "بَيْضَة", color: "coral" }, { letter: "F", name: "F", sound: "ef", example: "Fish", exampleMeaning: "سَمَكَة", color: "gold" }, { letter: "G", name: "G", sound: "jee", example: "Gift", exampleMeaning: "هَدِيَّة", color: "sage" }, { letter: "H", name: "H", sound: "aych", example: "House", exampleMeaning: "بَيْت", color: "blue" }, { letter: "I", name: "I", sound: "eye", example: "Ice", exampleMeaning: "ثلج", color: "coral" }, { letter: "J", name: "J", sound: "jay", example: "Juice", exampleMeaning: "عَصِير", color: "gold" }, { letter: "K", name: "K", sound: "kay", example: "Key", exampleMeaning: "مِفْتَاح", color: "sage" }, { letter: "L", name: "L", sound: "el", example: "Lion", exampleMeaning: "أَسَد", color: "blue" }, { letter: "M", name: "M", sound: "em", example: "Moon", exampleMeaning: "قمر", color: "coral" }, { letter: "N", name: "N", sound: "en", example: "Nose", exampleMeaning: "أَنْف", color: "gold" }, { letter: "O", name: "O", sound: "oh", example: "Orange", exampleMeaning: "بُرْتُقَال", color: "sage" }, { letter: "P", name: "P", sound: "pee", example: "Pen", exampleMeaning: "قَلَم", color: "blue" }, { letter: "Q", name: "Q", sound: "cue", example: "Queen", exampleMeaning: "مَلِكَة", color: "coral" }, { letter: "R", name: "R", sound: "ar", example: "Rose", exampleMeaning: "وَرْدَة", color: "gold" }, { letter: "S", name: "S", sound: "es", example: "Sun", exampleMeaning: "شَمْس", color: "sage" }, { letter: "T", name: "T", sound: "tee", example: "Tree", exampleMeaning: "شَجَرَة", color: "blue" }, { letter: "U", name: "U", sound: "you", example: "Umbrella", exampleMeaning: "مِظَلَّة", color: "coral" }, { letter: "V", name: "V", sound: "vee", example: "Van", exampleMeaning: "شَاحِنَة", color: "gold" }, { letter: "W", name: "W", sound: "double-you", example: "Water", exampleMeaning: "مَاء", color: "sage" }, { letter: "X", name: "X", sound: "ex", example: "X-ray", exampleMeaning: "أَشِعَّة", color: "blue" }, { letter: "Y", name: "Y", sound: "why", example: "Yellow", exampleMeaning: "أَصْفَر", color: "coral" }, { letter: "Z", name: "Z", sound: "zee", example: "Zoo", exampleMeaning: "حَدِيقَةُ حَيَوَان", color: "gold" },
 ];
 
-const categoryTranslations: Record<string, string> = { Greetings: "التحيات", "Polite words": "كلمات مهذبة", People: "الأشخاص", Everyday: "يوميًا", Places: "الأماكن", School: "المدرسة", Nature: "الطبيعة", Animals: "الحيوانات", Useful: "مفيدة", Time: "الوقت", Play: "اللعب", Family: "العائلة", Feelings: "المشاعر", Fruits: "الفواكه" };
+const categoryTranslations: Record<string, string> = { Greetings: "التحيات", "Polite words": "كلمات مهذبة", People: "الأشخاص", Everyday: "يوميًا", Places: "الأماكن", School: "المَدْرَسَة", Nature: "الطبيعة", Animals: "الحيوانات", Useful: "مفيدة", Time: "الوقت", Play: "اللعب", Family: "العائلة", Feelings: "المشاعر", Fruits: "الفواكه" };
 
 const englishQuizQuestions: QuizQuestion[] = [
-  { prompt: "What does «صباح الخير» mean?", hint: "We say it at the beginning of the day.", options: ["Good evening", "Good morning", "Good night", "See you"], answer: "Good morning" },
-  { prompt: "Choose the Arabic word for House.", hint: "It is the place where we live.", options: ["كتاب", "مدرسة", "بيت", "شارع"], answer: "بيت" },
-  { prompt: "How do you say Thank you in Arabic?", hint: "It starts with the letter sheen.", options: ["من فضلك", "عفوًا", "شكرًا", "أهلًا"], answer: "شكرًا" },
-  { prompt: "Which word means Water?", hint: "It is a short three-letter word.", options: ["ماء", "نور", "باب", "قلم"], answer: "ماء" },
+  { prompt: "What does «صَبَاحُ الْخَيْرِ» mean?", hint: "We say it at the beginning of the day.", options: ["Good evening", "Good morning", "Good night", "See you"], answer: "Good morning" },
+  { prompt: "Choose the Arabic word for House.", hint: "It is the place where we live.", options: ["كِتَاب", "مَدْرَسَة", "بَيْت", "شَارِع"], answer: "بَيْت" },
+  { prompt: "How do you say Thank you in Arabic?", hint: "It starts with the letter sheen.", options: ["مِنْ فَضْلِكَ", "عفوًا", "شكرًا", "أهلًا"], answer: "شكرًا" },
+  { prompt: "Which word means Water?", hint: "It is a short three-letter word.", options: ["مَاء", "نُور", "بَاب", "قَلَم"], answer: "مَاء" },
   { prompt: "What does «مِنْ فَضْلِكَ» mean?", hint: "Use it when asking politely.", options: ["Please", "Goodbye", "Sorry", "Welcome"], answer: "Please" },
-  { prompt: "Choose the Arabic word for Teacher.", hint: "It begins with the letter meem.", options: ["معلّم", "دفتر", "حديقة", "وردة"], answer: "معلّم" },
-  { prompt: "Which word means Flower?", hint: "It is something beautiful from nature.", options: ["حليب", "وردة", "كلب", "سلام"], answer: "وردة" },
-  { prompt: "How do you say Park in Arabic?", hint: "A place where children play.", options: ["حديقة", "مدرسة", "بيت", "سوق"], answer: "حديقة" },
-  { prompt: "Which Arabic word means Dog?", hint: "It is a friendly animal.", options: ["قطّة", "كلب", "حصان", "سمك"], answer: "كلب" },
-  { prompt: "What does «دفتر» mean?", hint: "You write lessons in it.", options: ["Notebook", "Flower", "Milk", "Teacher"], answer: "Notebook" },
+  { prompt: "Choose the Arabic word for Teacher.", hint: "It begins with the letter meem.", options: ["مُعَلِّم", "دَفْتَر", "حَدِيقَة", "وَرْدَة"], answer: "مُعَلِّم" },
+  { prompt: "Which word means Flower?", hint: "It is something beautiful from nature.", options: ["حَلِيب", "وَرْدَة", "كَلْب", "سَلَام"], answer: "وَرْدَة" },
+  { prompt: "How do you say Park in Arabic?", hint: "A place where children play.", options: ["حَدِيقَة", "مَدْرَسَة", "بَيْت", "سُوق"], answer: "حَدِيقَة" },
+  { prompt: "Which Arabic word means Dog?", hint: "It is a friendly animal.", options: ["قِطَّة", "كَلْب", "حِصَان", "سَمَك"], answer: "كَلْب" },
+  { prompt: "What does «دَفْتَر» mean?", hint: "You write lessons in it.", options: ["Notebook", "Flower", "Milk", "Teacher"], answer: "Notebook" },
 ];
 
 const letters: LetterItem[] = [
@@ -296,16 +294,16 @@ const letters: LetterItem[] = [
 ];
 
 const quizQuestions: QuizQuestion[] = [
-  { prompt: "ماذا تعني كلمة «صباح الخير»؟", hint: "تُقال عند بدء اليوم، مثل Good morning.", options: ["Good evening", "Good morning", "Good night", "See you"], answer: "Good morning" },
-  { prompt: "اختر الترجمة الصحيحة لكلمة «بيت».", hint: "هو المكان الذي نعيش فيه.", options: ["Book", "School", "House", "Street"], answer: "House" },
-  { prompt: "كيف تقول «Thank you» بالعربية؟", hint: "تبدأ بحرف الشين.", options: ["من فضلك", "عفوًا", "شكرًا", "أهلًا"], answer: "شكرًا" },
-  { prompt: "ما الكلمة التي تعني «Water»؟", hint: "كلمة قصيرة من ثلاثة أحرف.", options: ["ماء", "نور", "باب", "قلم"], answer: "ماء" },
+  { prompt: "ماذا تعني كلمة «صَبَاحُ الْخَيْرِ»؟", hint: "تُقال عند بدء اليوم، مثل Good morning.", options: ["Good evening", "Good morning", "Good night", "See you"], answer: "Good morning" },
+  { prompt: "اختر الترجمة الصحيحة لكلمة «بَيْت».", hint: "هو المكان الذي نعيش فيه.", options: ["Book", "School", "House", "Street"], answer: "House" },
+  { prompt: "كيف تقول «Thank you» بالعربية؟", hint: "تبدأ بحرف الشين.", options: ["مِنْ فَضْلِكَ", "عفوًا", "شكرًا", "أهلًا"], answer: "شكرًا" },
+  { prompt: "ما الكلمة التي تعني «Water»؟", hint: "كلمة قصيرة من ثلاثة أحرف.", options: ["مَاء", "نُور", "بَاب", "قَلَم"], answer: "مَاء" },
   { prompt: "ماذا تعني كلمة «مِنْ فَضْلِكَ»؟", hint: "نستخدمها عند الطلب بأدب.", options: ["Please", "Goodbye", "Sorry", "Welcome"], answer: "Please" },
-  { prompt: "اختر الكلمة العربية التي تعني Teacher.", hint: "تبدأ بحرف الميم.", options: ["معلّم", "دفتر", "حديقة", "وردة"], answer: "معلّم" },
-  { prompt: "ما الكلمة التي تعني Flower؟", hint: "شيء جميل من الطبيعة.", options: ["حليب", "وردة", "كلب", "سلام"], answer: "وردة" },
-  { prompt: "كيف تقول Park بالعربية؟", hint: "مكان يلعب فيه الأطفال.", options: ["حديقة", "مدرسة", "بيت", "سوق"], answer: "حديقة" },
-  { prompt: "ما الكلمة العربية التي تعني Dog؟", hint: "حيوان أليف وودود.", options: ["قطّة", "كلب", "حصان", "سمك"], answer: "كلب" },
-  { prompt: "ماذا تعني كلمة «دفتر»؟", hint: "نكتب فيه الدروس.", options: ["Notebook", "Flower", "Milk", "Teacher"], answer: "Notebook" },
+  { prompt: "اختر الكلمة العربية التي تعني Teacher.", hint: "تبدأ بحرف الميم.", options: ["مُعَلِّم", "دَفْتَر", "حَدِيقَة", "وَرْدَة"], answer: "مُعَلِّم" },
+  { prompt: "ما الكلمة التي تعني Flower؟", hint: "شيء جميل من الطبيعة.", options: ["حَلِيب", "وَرْدَة", "كَلْب", "سَلَام"], answer: "وَرْدَة" },
+  { prompt: "كيف تقول Park بالعربية؟", hint: "مكان يلعب فيه الأطفال.", options: ["حَدِيقَة", "مَدْرَسَة", "بَيْت", "سُوق"], answer: "حَدِيقَة" },
+  { prompt: "ما الكلمة العربية التي تعني Dog؟", hint: "حيوان أليف وودود.", options: ["قِطَّة", "كَلْب", "حِصَان", "سَمَك"], answer: "كَلْب" },
+  { prompt: "ماذا تعني كلمة «دَفْتَر»؟", hint: "نكتب فيه الدروس.", options: ["Notebook", "Flower", "Milk", "Teacher"], answer: "Notebook" },
 ];
 
 const matchCards: MatchCard[] = [
@@ -324,10 +322,65 @@ function getLetterChoices(card: MatchCard) {
 }
 
 const phrases = [
-  { arabic: "أَيْنَ الْمَطْعَم؟", meaning: "Where is the restaurant?", tag: "Conversation" },
-  { arabic: "أَنَا أَتَعَلَّمُ الْعَرَبِيَّة.", meaning: "I am learning Arabic.", tag: "Introducing yourself" },
-  { arabic: "مِنْ فَضْلِكَ، تَكَلَّمْ بِبُطْء.", meaning: "Please speak slowly.", tag: "Useful phrase" },
+  { arabic: "أَيْنَ الْمَطْعَمُ؟", meaning: "Where is the restaurant?", tag: "Conversation" },
+  { arabic: "أَنَا أَتَعَلَّمُ الْعَرَبِيَّةَ.", meaning: "I am learning Arabic.", tag: "Introducing yourself" },
+  { arabic: "مِنْ فَضْلِكَ، تَكَلَّمْ بِبُطْءٍ.", meaning: "Please speak slowly.", tag: "Useful phrase" },
 ];
+
+
+const arabicLetterMakhraj: Record<string, { ar: string; en: string }> = {
+  "ا": { ar: "من الجوف، بصوت مفتوح ممتد", en: "from the open vocal tract, as a long open sound" },
+  "ب": { ar: "من الشفتين بانطباقهما ثم انفتاحهما", en: "by closing then opening the lips" },
+  "ت": { ar: "من طرف اللسان وأصول الثنايا العليا", en: "tongue tip against the roots of the upper front teeth" },
+  "ث": { ar: "من طرف اللسان وأطراف الثنايا، بين الأسنان", en: "tongue tip lightly between the front teeth" },
+  "ج": { ar: "من وسط اللسان ووسط الحنك", en: "middle of the tongue against the middle of the palate" },
+  "ح": { ar: "من وسط الحلق", en: "from the middle of the throat" },
+  "خ": { ar: "من أدنى الحلق، أعلى الحلق", en: "from the upper part of the throat" },
+  "د": { ar: "من طرف اللسان وأصول الثنايا العليا", en: "tongue tip against the roots of the upper front teeth" },
+  "ذ": { ar: "من طرف اللسان وأطراف الثنايا، بين الأسنان مع اهتزاز الصوت", en: "tongue tip between the front teeth, with voice" },
+  "ر": { ar: "من طرف اللسان قرب اللثة مع تكرار خفيف", en: "tongue tip tapping near the gum ridge" },
+  "ز": { ar: "من طرف اللسان والثنايا السفلى مع صفير واهتزاز الصوت", en: "tongue tip near the lower front teeth, buzzing" },
+  "س": { ar: "من طرف اللسان والثنايا السفلى مع صفير", en: "tongue tip near the lower front teeth, with a hiss" },
+  "ش": { ar: "من وسط اللسان والحنك مع انتشار الهواء", en: "middle of the tongue near the palate, air spreading" },
+  "ص": { ar: "من طرف اللسان والثنايا السفلى مع تفخيم", en: "like Seen, but emphatic and fuller" },
+  "ض": { ar: "من حافة اللسان والأضراس العليا", en: "side of the tongue against the upper molars" },
+  "ط": { ar: "من طرف اللسان وأصول الثنايا العليا مع تفخيم", en: "like Taa, but emphatic and fuller" },
+  "ظ": { ar: "من طرف اللسان وأطراف الثنايا مع تفخيم", en: "like Dhaal, but emphatic and fuller" },
+  "ع": { ar: "من وسط الحلق مع اهتزاز الصوت", en: "from the middle of the throat, with voice" },
+  "غ": { ar: "من أدنى الحلق، أعلى الحلق، مع اهتزاز الصوت", en: "from the upper throat, with voice" },
+  "ف": { ar: "من باطن الشفة السفلى وأطراف الثنايا العليا", en: "lower lip against the upper front teeth" },
+  "ق": { ar: "من أقصى اللسان والحنك", en: "back of the tongue against the soft palate" },
+  "ك": { ar: "من أقصى اللسان والحنك، أسفل مخرج القاف قليلًا", en: "back of the tongue, slightly lower than Qaaf" },
+  "ل": { ar: "من أدنى حافة اللسان واللثة", en: "front side of the tongue against the gum ridge" },
+  "م": { ar: "من الشفتين مع غنة من الأنف", en: "lips together, with nasal resonance" },
+  "ن": { ar: "من طرف اللسان واللثة مع غنة من الأنف", en: "tongue tip on the gum ridge, with nasal resonance" },
+  "ه": { ar: "من أقصى الحلق", en: "from the deepest part of the throat" },
+  "و": { ar: "من الشفتين مع ضمهما", en: "with rounded lips" },
+  "ي": { ar: "من وسط اللسان والحنك", en: "middle of the tongue near the palate" },
+};
+
+const difficultArabicLetters = ["ح", "خ", "ع", "غ", "ق", "ص", "ض", "ط", "ظ", "ث", "ذ", "ر"];
+
+function getPronunciationFocus(text: string, language: "en" | "ar") {
+  const lettersInWord = difficultArabicLetters.filter((letter) => text.includes(letter)).slice(0, 2);
+  if (!lettersInWord.length) return language === "ar" ? "الْفُصْحَى بِالتَّشْكِيلِ: اقْرَأْ بِبُطْءٍ" : "Fusha with full vowels: read slowly";
+  const details = lettersInWord.map((letter) => `${letter} — ${arabicLetterMakhraj[letter][language]}`).join(" · ");
+  return language === "ar" ? `مَخْرَجُ الْحَرْفِ: ${details}` : `Makhraj: ${details}`;
+}
+
+type InterfaceLanguage = "en" | "ar";
+
+function getInitialLanguage(): InterfaceLanguage {
+  if (typeof window === "undefined") return "en";
+  try {
+    const saved = window.localStorage.getItem("learningLanguage");
+    if (saved === "ar" || saved === "en") return saved;
+  } catch {
+    // Storage can be unavailable in some private browsing modes; fall through to device language.
+  }
+  const deviceLanguage = (window.navigator.languages?.[0] || window.navigator.language || "").toLowerCase();
+  return deviceLanguage.startsWith("ar") ? "ar" : "en";
+}
 
 type VoiceGender = "male" | "female";
 
@@ -340,7 +393,16 @@ function pickVoiceForLanguage(language: "en" | "ar", gender: VoiceGender): Speec
   if (!voices.length) return null;
   const langPrefix = language === "ar" ? "ar" : "en";
   const langVoices = voices.filter((voice) => voice.lang.toLowerCase().startsWith(langPrefix));
-  const pool = langVoices.length ? langVoices : voices;
+  const fushaLocaleRank = (voice: SpeechSynthesisVoice) => {
+    const locale = voice.lang.toLowerCase();
+    if (locale.startsWith("ar-sa")) return 0;
+    if (locale.startsWith("ar-eg")) return 1;
+    if (locale.startsWith("ar-kw")) return 3;
+    if (locale.startsWith("ar")) return 2;
+    return 3;
+  };
+  const orderedLangVoices = language === "ar" ? [...langVoices].sort((a, b) => fushaLocaleRank(a) - fushaLocaleRank(b)) : langVoices;
+  const pool = orderedLangVoices.length ? orderedLangVoices : voices;
   const hints = gender === "female" ? femaleVoiceHints : maleVoiceHints;
   const matched = pool.find((voice) => hints.some((hint) => hint && voice.name.toLowerCase().includes(hint)));
   if (matched) return matched;
@@ -353,10 +415,10 @@ function speakArabic(text: string, rate = 0.82, gender: VoiceGender = "female") 
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "ar-SA";
+  const voice = pickVoiceForLanguage("ar", gender);
+  utterance.lang = voice && !voice.lang.toLowerCase().startsWith("ar-kw") ? voice.lang : "ar-SA";
   utterance.rate = rate;
   utterance.pitch = 1;
-  const voice = pickVoiceForLanguage("ar", gender);
   if (voice) utterance.voice = voice;
   window.speechSynthesis.speak(utterance);
 }
@@ -378,17 +440,18 @@ function SectionLabel({ eyebrow, children }: { eyebrow: string; children: ReactN
 }
 
 function Home() {
-  const [activeNav, setActiveNav] = useState("Home");
+  const [activeNav, setActiveNav] = useState(() => getInitialLanguage() === "ar" ? "الرئيسية" : "Home");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [language, setLanguage] = useState<"en" | "ar">(() => {
-    if (typeof window === "undefined") return "ar";
-    return (window.localStorage.getItem("learningLanguage") as "en" | "ar") || "ar";
-  });
+  const [language, setLanguage] = useState<InterfaceLanguage>(getInitialLanguage);
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+  }, [language]);
   const [learningTarget, setLearningTarget] = useState<"opposite" | "arabic">("opposite");
   const [libraryTab, setLibraryTab] = useState<"words" | "letters">("words");
   const [searchTerm, setSearchTerm] = useState("");
-  const [category, setCategory] = useState("All");
-  const [selectedLetter, setSelectedLetter] = useState<LetterItem>(englishLetters[0]);
+  const [category, setCategory] = useState(() => getInitialLanguage() === "ar" ? "الكل" : "All");
+  const [selectedLetter, setSelectedLetter] = useState<LetterItem>(() => getInitialLanguage() === "en" ? letters[0] : englishLetters[0]);
   const [gameType, setGameType] = useState<"words" | "letters">("words");
   const [gameIndex, setGameIndex] = useState(() => Math.floor(Math.random() * matchCards.length));
   const [gameChoice, setGameChoice] = useState<string | null>(null);
@@ -456,7 +519,7 @@ function Home() {
 
         <section id="daily" className="container scroll-mt-24 pb-20 sm:pb-28">
           <SectionLabel eyebrow="Today’s mini lesson">{language === "ar" ? "درس اليوم: ست كلمات فقط" : "Today: just six words"}</SectionLabel>
-          <p className="mb-6 max-w-2xl text-sm leading-7 text-ink/60">{language === "ar" ? "مسار واحد بسيط: استمع إلى الكلمات الست، ثم العب لعبة المطابقة، ثم اختبر نفسك بسؤال واحد في كل مرة." : "One simple path: listen to the six words, play the matching game, then test yourself one question at a time."}</p>
+          <p className="mb-6 max-w-2xl text-sm leading-7 text-ink/60">{language === "ar" ? "مسار واحد بسيط بالفصحى المشكولة: استمع إلى الكلمات الست وانتبه لمخارج الحروف، ثم العب لعبة المطابقة، ثم اختبر نفسك بسؤال واحد في كل مرة." : "One simple path in fully vowelled Fusha: listen to the six words and notice each letter’s makhraj, play the matching game, then test yourself one question at a time."}</p>
           <ol className="mb-8 grid gap-3 sm:grid-cols-3">
             {[[language === "ar" ? "١ · استمع" : "1 · Listen", "daily"], [language === "ar" ? "٢ · العب" : "2 · Play", "games"], [language === "ar" ? "٣ · اختبر نفسك" : "3 · Test yourself", "quiz"]].map(([label, id]) => (
               <li key={id}><button className="button-ghost w-full justify-center" onClick={() => scrollTo(id, "Home")}>{label}</button></li>
@@ -470,13 +533,14 @@ function Home() {
                 <p className="mt-2 text-xs font-bold tracking-wide text-ink/48" dir="ltr">{item.transliteration}</p>
                 <p className="mt-3 font-bold text-ink">{item.meaning}</p>
                 <p className="mt-1 text-xs leading-6 text-ink/55">{item.example}</p>
+                <p className="mt-2 text-[11px] font-bold leading-5 text-ink/45">{getPronunciationFocus(item.arabic, language)}</p>
               </article>
             ))}
           </div>
         </section>
 
         <section id="library" className="container scroll-mt-24 pb-20 sm:pb-28"><SectionLabel eyebrow="01 / Learning library">{language === "ar" ? "الكلمات والحروف ببساطة" : "Words and letters, made simple"}</SectionLabel><div className="mb-8 flex flex-col gap-4 rounded-3xl border border-ink/10 bg-white/60 p-4 shadow-soft sm:flex-row sm:items-center sm:justify-between"><div className="flex rounded-2xl bg-ink/5 p-1" role="tablist" aria-label="Learning library"><button dir={language === "ar" ? "rtl" : "ltr"} onClick={() => setLibraryTab("words")} className={`library-tab ${libraryTab === "words" ? "is-active" : ""}`} role="tab" aria-selected={libraryTab === "words"}><BookOpen size={16} className="library-tab-icon" /><span>{language === "ar" ? "كلمات أساسية" : "Essential words"}</span></button><button dir={language === "ar" ? "rtl" : "ltr"} onClick={() => setLibraryTab("letters")} className={`library-tab ${libraryTab === "letters" ? "is-active" : ""}`} role="tab" aria-selected={libraryTab === "letters"}><span className="library-tab-letters">أ ب ت</span><span>{language === "ar" ? "الحروف والأصوات" : "Letters & sounds"}</span></button></div>{language === "ar" && <button onClick={() => switchLearningTarget(learningTarget === "arabic" ? "opposite" : "arabic")} className={`target-switch ${learningTarget === "arabic" ? "is-active" : ""}`}><Sparkles size={15} /> {learningTarget === "arabic" ? "العودة إلى تعليم الإنجليزية" : "تعليم العربية للأطفال"}</button>}{libraryTab === "words" && <label className="flex min-w-0 items-center gap-2 rounded-xl border border-ink/10 bg-paper px-3 py-2 text-sm"><Search size={16} className="text-ink/40" /><input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder={language === "ar" ? "ابحث عن كلمة..." : "Search words..."} className="min-w-0 bg-transparent outline-none placeholder:text-ink/35" aria-label={language === "ar" ? "البحث عن كلمات" : "Search words"} /></label>}<div className="flex items-center gap-1 rounded-xl border border-ink/10 bg-paper p-1 text-xs font-extrabold" role="group" aria-label={language === "ar" ? "اختيار نوع الصوت" : "Voice type"}><button type="button" onClick={() => toggleVoiceGender("female")} className={`rounded-lg px-3 py-1.5 transition-colors ${voiceGender === "female" ? "bg-coral text-white" : "text-ink/50"}`}>{language === "ar" ? "👩 امرأة" : "👩 Female"}</button><button type="button" onClick={() => toggleVoiceGender("male")} className={`rounded-lg px-3 py-1.5 transition-colors ${voiceGender === "male" ? "bg-coral text-white" : "text-ink/50"}`}>{language === "ar" ? "👨 رجل" : "👨 Male"}</button></div></div>
-          {libraryTab === "words" ? <><div className="mb-5 flex gap-2 overflow-x-auto pb-1">{categories.map((item) => <button key={item} onClick={() => setCategory(item)} className={`category-filter ${category === item ? "is-active" : ""}`}>{language === "ar" && item !== "الكل" ? (categoryTranslations[item] ?? item) : item}</button>)}</div><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{filteredWords.map((item, index) => <article key={item.arabic} className={`vocab-card color-${item.color}`}><div className="flex items-center justify-between gap-2"><span className="mini-number">{String(index + 1).padStart(2, "0")}</span><button className="audio-button" onClick={() => { speakText(item.arabic, learningLanguage, 0.82, voiceGender); markWordReviewed(); }} aria-label={`Listen to ${item.arabic}`}><Volume2 size={16} /></button></div><div className="mt-8">{item.image && <p className="mb-2 text-4xl leading-none" aria-hidden="true">{item.image}</p>}<p className="arabic-word">{item.arabic}</p><p className="mt-2 text-xs font-bold tracking-wide text-ink/48" dir="ltr">{item.transliteration}</p></div><div className="mt-7 border-t border-ink/10 pt-4"><span className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40">{item.category}</span><p className="mt-1 font-bold text-ink">{item.meaning}</p><p className="mt-2 text-xs leading-6 text-ink/55">{item.example}</p>{item.colloquial && <p className="mt-2 text-[11px] font-bold text-ink/45">🇰🇼 {item.colloquial}{item.colloquialTransliteration ? ` (${item.colloquialTransliteration})` : ""}</p>}</div></article>)}</div>{filteredWords.length === 0 && <div className="rounded-2xl bg-ink/5 p-8 text-center text-sm font-bold text-ink/55">No words found. Try another search.</div>}</> : <div className="grid gap-7 lg:grid-cols-[1.2fr_.8fr] lg:items-start"><div><div className="mb-4 flex items-center justify-between"><div><p className="text-sm font-extrabold text-ink">{language === "ar" ? "الحروف العربية الـ28" : "The English alphabet"}</p><p className="mt-1 text-xs text-ink/50">{language === "ar" ? "اضغط على الحرف ثم استمع وكرر." : "Tap a letter, then listen and repeat."}</p></div><span className="rounded-full bg-sage/15 px-3 py-1 text-xs font-extrabold text-sage">{language === "ar" ? "مناسب للأطفال" : "Child-friendly"}</span></div><div className="grid grid-cols-4 gap-2 sm:grid-cols-7">{activeLetters.map((item) => <button key={item.letter} onClick={() => setSelectedLetter(item)} className={`letter-tile color-${item.color} ${selectedLetter.letter === item.letter ? "is-selected" : ""}`} aria-label={`Learn ${item.name}`}><span>{item.letter}</span><small>{item.name}</small></button>)}</div></div><article className={`letter-detail color-${selectedLetter.color}`}><div className="flex items-start justify-between gap-3"><div><p className="eyebrow mb-2">Letter of the moment</p><h3 className="font-display text-2xl font-extrabold text-ink">{selectedLetter.name}</h3></div><button className="audio-button large" onClick={() => speakText(selectedLetter.letter, learningLanguage, 0.68, voiceGender)} aria-label={`Hear ${selectedLetter.name}`}><Headphones size={19} /></button></div><div className="my-4 flex items-center gap-5"><span className="letter-big">{selectedLetter.letter}</span><div><p className="text-xs font-bold uppercase tracking-wider text-ink/45">Sound</p><p className="mt-1 text-lg font-extrabold text-ink">{selectedLetter.sound}</p></div></div><div className="rounded-2xl bg-white/65 p-4"><p className="text-xs font-bold text-ink/45">{language === "ar" ? "جرّب هذه الكلمة" : "Try this word"}</p><p className="mt-1 font-display text-3xl font-extrabold text-ink">{selectedLetter.example}</p><p className="text-sm font-bold text-ink/55">{selectedLetter.exampleMeaning}</p><button className="mt-3 flex items-center gap-2 text-xs font-extrabold text-sage" onClick={() => speakText(selectedLetter.example, learningLanguage, 0.7, voiceGender)}><Volume2 size={14} /> Hear the example</button></div></article></div>}
+          {libraryTab === "words" ? <><div className="mb-5 flex gap-2 overflow-x-auto pb-1">{categories.map((item) => <button key={item} onClick={() => setCategory(item)} className={`category-filter ${category === item ? "is-active" : ""}`}>{language === "ar" && item !== "الكل" ? (categoryTranslations[item] ?? item) : item}</button>)}</div><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{filteredWords.map((item, index) => <article key={item.arabic} className={`vocab-card color-${item.color}`}><div className="flex items-center justify-between gap-2"><span className="mini-number">{String(index + 1).padStart(2, "0")}</span><button className="audio-button" onClick={() => { speakText(item.arabic, learningLanguage, 0.82, voiceGender); markWordReviewed(); }} aria-label={`Listen to ${item.arabic}`}><Volume2 size={16} /></button></div><div className="mt-8">{item.image && <p className="mb-2 text-4xl leading-none" aria-hidden="true">{item.image}</p>}<p className="arabic-word">{item.arabic}</p><p className="mt-2 text-xs font-bold tracking-wide text-ink/48" dir="ltr">{item.transliteration}</p></div><div className="mt-7 border-t border-ink/10 pt-4"><span className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40">{item.category}</span><p className="mt-1 font-bold text-ink">{item.meaning}</p><p className="mt-2 text-xs leading-6 text-ink/55">{item.example}</p><p className="mt-2 text-[11px] font-bold leading-5 text-ink/45">{getPronunciationFocus(learningLanguage === "ar" ? item.arabic : item.meaning, language)}</p></div></article>)}</div>{filteredWords.length === 0 && <div className="rounded-2xl bg-ink/5 p-8 text-center text-sm font-bold text-ink/55">No words found. Try another search.</div>}</> : <div className="grid gap-7 lg:grid-cols-[1.2fr_.8fr] lg:items-start"><div><div className="mb-4 flex items-center justify-between"><div><p className="text-sm font-extrabold text-ink">{learningLanguage === "ar" ? (language === "ar" ? "الحروف العربية الـ28 ومخارجها" : "The 28 Arabic letters and their makhraj") : (language === "ar" ? "الأبجدية الإنجليزية" : "The English alphabet")}</p><p className="mt-1 text-xs text-ink/50">{learningLanguage === "ar" ? (language === "ar" ? "اضغط على الحرف، واقرأ مخرجه، ثم استمع وكرر بالفصحى." : "Tap a letter, read its makhraj, then listen and repeat in Fusha.") : (language === "ar" ? "اضغط على الحرف ثم استمع وكرر." : "Tap a letter, then listen and repeat.")}</p></div><span className="rounded-full bg-sage/15 px-3 py-1 text-xs font-extrabold text-sage">{language === "ar" ? "مناسب للأطفال" : "Child-friendly"}</span></div><div className="grid grid-cols-4 gap-2 sm:grid-cols-7">{activeLetters.map((item) => <button key={item.letter} onClick={() => setSelectedLetter(item)} className={`letter-tile color-${item.color} ${selectedLetter.letter === item.letter ? "is-selected" : ""}`} aria-label={`Learn ${item.name}`}><span>{item.letter}</span><small>{item.name}</small></button>)}</div></div><article className={`letter-detail color-${selectedLetter.color}`}><div className="flex items-start justify-between gap-3"><div><p className="eyebrow mb-2">Letter of the moment</p><h3 className="font-display text-2xl font-extrabold text-ink">{selectedLetter.name}</h3></div><button className="audio-button large" onClick={() => speakText(selectedLetter.letter, learningLanguage, 0.68, voiceGender)} aria-label={`Hear ${selectedLetter.name}`}><Headphones size={19} /></button></div><div className="my-4 flex items-center gap-5"><span className="letter-big">{selectedLetter.letter}</span><div><p className="text-xs font-bold uppercase tracking-wider text-ink/45">Sound</p><p className="mt-1 text-lg font-extrabold text-ink">{selectedLetter.sound}</p></div></div>{learningLanguage === "ar" && arabicLetterMakhraj[selectedLetter.letter] && <p className="mb-4 rounded-2xl bg-white/65 p-4 text-sm font-bold leading-6 text-ink/70">{language === "ar" ? "مخرج الحرف: " : "Makhraj: "}{arabicLetterMakhraj[selectedLetter.letter][language]}</p>}<div className="rounded-2xl bg-white/65 p-4"><p className="text-xs font-bold text-ink/45">{language === "ar" ? "جرّب هذه الكلمة" : "Try this word"}</p><p className="mt-1 font-display text-3xl font-extrabold text-ink">{selectedLetter.example}</p><p className="text-sm font-bold text-ink/55">{selectedLetter.exampleMeaning}</p><button className="mt-3 flex items-center gap-2 text-xs font-extrabold text-sage" onClick={() => speakText(selectedLetter.example, learningLanguage, 0.7, voiceGender)}><Volume2 size={14} /> Hear the example</button></div></article></div>}
         </section>
 
         <section id="games" className="container scroll-mt-24 pb-20 sm:pb-28">
