@@ -933,6 +933,7 @@ function Home() {
         </section>
         <section className="container pb-20 sm:pb-28"><div className="closing-card"><div><p className="eyebrow mb-3 text-saffron">{language === "ar" ? "خطوتك التالية" : "Your next step"}</p><h2 className="font-display max-w-xl text-3xl font-bold leading-tight text-paper sm:text-4xl">{language === "ar" ? <>خمس دقائق اليوم،<br />وتقترب أكثر من العربية.</> : <>Take five minutes today,<br />and get closer to Arabic.</>}</h2></div><button className="button-primary shrink-0" onClick={goHome}>{language === "ar" ? "اختر من الرئيسية" : "Choose from home"} <ArrowLeft size={17} /></button></div></section></>}</>}
       </main>{!showChooser && <footer className="border-t border-ink/10"><div className="container flex flex-col items-center justify-between gap-4 py-8 text-center text-xs font-bold text-ink/45 sm:flex-row sm:text-right"><p>Learn Arabic — a simple space for a beautiful beginning.</p><div className="flex flex-col items-center gap-2 sm:items-end"><p dir="rtl">تم التطوير من قبل م/مختار البرتاني</p><a className="portfolio-link" href="https://mokhtar-albartani.vercel.app" target="_blank" rel="noreferrer">View portfolio <ArrowLeft size={13} /></a></div></div></footer>}
+      <InstallAppButton language={language} floating showLabel />
     </div>
   );
 }
