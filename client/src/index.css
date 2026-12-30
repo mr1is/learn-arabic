@@ -593,4 +593,4 @@ button:active:not(:disabled) { filter: brightness(.86); }
 .dark .chooser-progress { background: linear-gradient(145deg, #7a4a16, #52320f); }
 .dark .chooser-card { color: #fff7e0; }
 .dark .chooser-icon { background: rgba(255,255,255,.16); color: #fff7e0; box-shadow: none; }
-
+.install-guide { grid-column: 1 / -1; flex-basis: 100%; }
