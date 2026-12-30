@@ -594,3 +594,11 @@ button:active:not(:disabled) { filter: brightness(.86); }
 .dark .chooser-card { color: #fff7e0; }
 .dark .chooser-icon { background: rgba(255,255,255,.16); color: #fff7e0; box-shadow: none; }
 .install-guide { grid-column: 1 / -1; flex-basis: 100%; }
+
+/* Floating download button: always on screen, installs directly */
+.install-floating { position: fixed; z-index: 60; inset-inline-end: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); display: inline-flex; align-items: center; gap: .45rem; min-height: 56px; border: 0; border-radius: 999px; padding: .8rem 1.25rem; background: linear-gradient(145deg, #f59e0b, #ea580c); color: #ffffff; font-size: 1rem; font-weight: 800; box-shadow: 0 14px 32px rgba(234,88,12,.38); transition: transform 160ms ease, filter 160ms ease; }
+.install-floating:hover { transform: translateY(-2px); }
+.install-floating:active { filter: brightness(.86); transform: scale(.97); }
+.install-guide-floating { position: fixed; z-index: 60; inset-inline: 1rem; bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); margin-top: 0; box-shadow: 0 14px 32px rgba(11,45,89,.22); }
+.dark .install-floating { background: linear-gradient(145deg, #d97706, #c2410c); box-shadow: 0 14px 32px rgba(0,0,0,.45); }
+.dark .install-guide { background: rgba(18,41,74,.95); border-color: rgba(243,234,210,.2); color: #f3ead2; }
