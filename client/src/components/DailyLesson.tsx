@@ -50,14 +50,13 @@ export function DailyLesson({ language, vocabulary, onSpeak, pronunciationFocus 
   const currentLesson = lessonPlans[lessonIndex];
   const findLessonWord = (meaning: string) => vocabulary.find((item) => item.meaning === meaning);
   const currentLessonWords = currentLesson.words.map(findLessonWord).filter((item): item is VocabularyItem => Boolean(item));
-  const previousLessonWords = lessonIndex > 0 ? lessonPlans[lessonIndex - 1].words.map(findLessonWord).filter((item): item is VocabularyItem => Boolean(item)) : [];
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const goLesson = (index: number) => { setLessonIndex(Math.max(0, Math.min(lessonPlans.length - 1, index))); scrollTo("daily"); };
 
   return (
     <section id="daily" className="container scroll-mt-24 pb-20 sm:pb-28">
       <SectionLabel eyebrow="Today’s mini lesson">{language === "ar" ? `درس ${lessonIndex + 1} من ${lessonPlans.length}: ${currentLesson.title}` : `Lesson ${lessonIndex + 1} of ${lessonPlans.length}: ${currentLesson.titleEn}`}</SectionLabel>
-      <p className="mb-6 max-w-2xl text-sm leading-7 text-ink/60">{language === "ar" ? "دروس مرتبة من الأسهل إلى الأصعب، وكل درس يبدأ بمراجعة سريعة لكلمات الدرس السابق قبل الكلمات الجديدة، ثم استمع وانتبه لمخارج الحروف، والعب، واختبر نفسك." : "Lessons are ordered from easiest to hardest. Each lesson starts with a quick review of the previous lesson’s words, then listen and notice each letter’s makhraj, play, and test yourself."}</p>
+      <p className="mb-6 max-w-2xl text-sm leading-7 text-ink/60">{language === "ar" ? "دروس مرتبة من الأسهل إلى الأصعب، وكل درس يعرض كلماته وحدها: استمع وانتبه لمخارج الحروف، والعب، واختبر نفسك." : "Lessons are ordered from easiest to hardest, and each lesson shows only its own words: listen and notice each letter’s makhraj, play, and test yourself."}</p>
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" role="tablist" aria-label={language === "ar" ? "الدروس مرتبة من الأسهل إلى الأصعب" : "Lessons, easiest first"}>
         {lessonPlans.map((lesson, index) => (
           <button key={lesson.titleEn} role="tab" aria-selected={lessonIndex === index} onClick={() => goLesson(index)} className={`lesson-tab ${lessonIndex === index ? "is-active" : ""}`}>
@@ -67,20 +66,6 @@ export function DailyLesson({ language, vocabulary, onSpeak, pronunciationFocus 
         ))}
       </div>
       <p className="mb-6 text-xs font-bold text-ink/45">{language === "ar" ? `${currentLessonWords.length} كلمات · من الأسهل إلى الأصعب` : `${currentLessonWords.length} words · easiest to hardest`}</p>
-      {lessonIndex > 0 && (
-        <div className="mb-8 rounded-3xl border border-ink/10 bg-cream p-5 sm:p-6">
-          <p className="eyebrow mb-2">{language === "ar" ? "مراجعة سريعة قبل الجديد" : "Quick review before the new words"}</p>
-          <h3 className="font-display text-xl font-bold text-ink">{language === "ar" ? `كلمات الدرس السابق (${lessonIndex}): ${lessonPlans[lessonIndex - 1].title}` : `Words from lesson ${lessonIndex}: ${lessonPlans[lessonIndex - 1].titleEn}`}</h3>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {previousLessonWords.map((item) => (
-              <div key={item.arabic} className="flex items-center justify-between gap-3 rounded-2xl border border-ink/10 bg-paper px-4 py-3">
-                <div><p className="font-bold text-ink">{item.arabic}</p><p className="text-xs text-ink/55">{item.meaning}</p></div>
-                <button className="audio-button" onClick={() => { onSpeak(item.arabic) }} aria-label={`Listen to ${item.arabic}`}><Volume2 size={16} /></button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
       <ol className="mb-8 grid gap-3 sm:grid-cols-3">
         {[[language === "ar" ? "١ · استمع" : "1 · Listen", "daily"], [language === "ar" ? "٢ · العب" : "2 · Play", "games"], [language === "ar" ? "٣ · اختبر نفسك" : "3 · Test yourself", "quiz"]].map(([label, id]) => (
           <li key={id}><button className="kid-action w-full justify-center" onClick={() => scrollTo(id)}>{label}</button></li>
