@@ -4,9 +4,7 @@ import {
   BookOpen,
   Check,
   CircleHelp,
-  Download,
   Flame,
-  Globe,
   Headphones,
   Lightbulb,
   Menu,
@@ -912,10 +910,7 @@ function Home() {
           </div>
           <p className="chooser-tools-label">{language === "ar" ? "المهمات والرئيسيات" : "Main tasks & tools"}</p>
           <div className="chooser-tools">
-            <button type="button" className="chooser-tool" onClick={() => void downloadAudioPack()} disabled={audioPackState === "downloading" || audioPackState === "downloaded"} aria-label={language === "ar" ? "تنزيل الصوت العربي وحفظه على الهاتف" : "Download Arabic audio and save it on your phone"}><Download size={18} /><span>{audioPackState === "downloaded" ? (language === "ar" ? "الصوت العربي محفوظ ✓" : "Arabic audio saved ✓") : audioPackState === "downloading" ? `${language === "ar" ? "جارٍ التنزيل" : "Downloading"} ${audioPackProgress}/${arabicAudioUrls.length}` : language === "ar" ? "تنزيل الصوت العربي" : "Download Arabic audio"}</span></button>
             <ShareAppButton language={language} className="chooser-tool" showLabel />
-            <button type="button" className="chooser-tool" onClick={toggleTheme} aria-pressed={theme === "dark"}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}<span>{language === "ar" ? (theme === "dark" ? "الوضع النهاري" : "الوضع الليلي") : theme === "dark" ? "Light mode" : "Dark mode"}</span></button>
-            <button type="button" className="chooser-tool" onClick={() => switchLanguage(language === "ar" ? "en" : "ar")} aria-label={language === "ar" ? "لغة الواجهة: التبديل إلى الإنجليزية" : "Interface language: switch to Arabic"}><Globe size={18} /><span>{language === "ar" ? "اللغة · English" : "Language · العربية"}</span></button>
           </div>
         </section> : <>{activeTab === "today" && <><div className="pt-8 sm:pt-12"><DailyLesson
           language={language}
