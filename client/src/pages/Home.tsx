@@ -21,7 +21,18 @@ import {
 } from "lucide-react";
 import { DailyLesson } from "@/components/DailyLesson";
 import { ColorsAnimalsSection, DrawingSection, MathSection, ShareAppButton } from "@/components/KidsSections";
-import { arabicAudioFiles, arabicAudioUrls } from "../lib/arabicAudio";
+import { arabicAudioFiles } from "../lib/arabicAudio";
+import {
+  InstallAppButton,
+  ParentOnboarding,
+  RecommendedPath,
+  isParentOnboardingDone,
+  loadParentProfile,
+  markParentOnboardingDone,
+  saveParentProfile,
+  type ParentProfile,
+  type PathAction,
+} from "@/components/ParentOnboarding";
 import { useTheme } from "../contexts/ThemeContext";
 
 type VocabularyItem = {
@@ -496,15 +507,11 @@ function speakWithVoice(text: string, language: "en" | "ar", rate: number, gende
   }
 }
 
-// --- Embedded Arabic audio pack -------------------------------------------
-// Arabic pronunciation must not depend on the phone having an Arabic
-// text-to-speech voice: English worked on phones where Arabic was silent
-// because only an English voice was installed. Every Arabic text spoken in
-// the site has an embedded MP3 (see ../lib/arabicAudio); playback tries the
-// embedded file first (from the downloaded pack in Cache Storage when the
-// user saved it, otherwise straight from the site), then the device voice,
-// then an online Arabic voice for any text outside the pack.
-const ARABIC_AUDIO_CACHE = "arabic-audio-v5";
+// --- Embedded Arabic audio ----------------------------------------------
+// Arabic pronunciation is embedded in the site and plays on tap; there
+// is no audio download pack. Playback tries the embedded file first,
+// then the device voice, then an online Arabic voice for any text
+// outside the embedded set.
 let activeAudio: HTMLAudioElement | null = null;
 let activeAudioObjectUrl: string | null = null;
 
@@ -544,23 +551,7 @@ async function playAudioSource(src: string, rate: number, objectUrl?: string): P
 }
 
 async function playEmbeddedArabic(file: string, rate: number): Promise<boolean> {
-  const url = `/audio/ar/${file}?v=5`;
-  // Prefer the copy the user downloaded into this site's storage on the
-  // phone, so pronunciation also works with no connection.
-  try {
-    if ("caches" in window) {
-      const cache = await window.caches.open(ARABIC_AUDIO_CACHE);
-      const cached = await cache.match(url);
-      if (cached) {
-        const blob = await cached.blob();
-        const objectUrl = URL.createObjectURL(blob);
-        return playAudioSource(objectUrl, rate, objectUrl);
-      }
-    }
-  } catch {
-    // Cache Storage can be unavailable (private mode); fall through to network.
-  }
-  return playAudioSource(url, rate);
+  return playAudioSource(`/audio/ar/${file}?v=5`, rate);
 }
 
 async function playOnlineArabic(text: string, rate: number): Promise<boolean> {
@@ -574,47 +565,12 @@ function hasArabicDeviceVoice(): boolean | null {
   return voices.some((voice) => voice.lang.toLowerCase().replace("_", "-").startsWith("ar"));
 }
 
-async function downloadArabicAudioPack(onProgress: (done: number, total: number) => void): Promise<number> {
-  if (!("caches" in window)) throw new Error("cache-storage-unavailable");
-  const cache = await window.caches.open(ARABIC_AUDIO_CACHE);
-  const urls = arabicAudioUrls;
-  let done = 0;
-  const batchSize = 8;
-  for (let index = 0; index < urls.length; index += batchSize) {
-    await Promise.all(
-      urls.slice(index, index + batchSize).map(async (url) => {
-        if (!(await cache.match(url))) await cache.add(url);
-        done += 1;
-        onProgress(done, urls.length);
-      }),
-    );
-  }
-  try {
-    window.localStorage.setItem("arabicAudioPackDownloaded", "1");
-  } catch {
-    // The cached files themselves are the record; storage flag is a hint.
-  }
-  return done;
-}
-
-async function countDownloadedArabicAudio(): Promise<number> {
-  if (!("caches" in window)) return 0;
-  try {
-    const cache = await window.caches.open(ARABIC_AUDIO_CACHE);
-    const keys = await cache.keys();
-    const paths = new Set(keys.map((request) => new URL(request.url).pathname));
-    return arabicAudioUrls.filter((url) => paths.has(url)).length;
-  } catch {
-    return 0;
-  }
-}
-
 function speakArabic(text: string, rate = 0.82, gender: VoiceGender = "female") {
   const file = arabicAudioFiles[text];
   if (file) {
     void playEmbeddedArabic(file, rate).then((played) => {
       if (!played) {
-        // Embedded file unreachable (offline before downloading the pack):
+        // Embedded file unreachable (for example while offline):
         // fall back to the device voice, then the online Arabic voice.
         if (hasArabicDeviceVoice()) speakWithVoice(text, "ar", rate, gender);
         else void playOnlineArabic(text, rate).then((online) => {
@@ -692,46 +648,24 @@ function Home() {
     if (typeof window !== "undefined") window.localStorage.setItem("voiceGender", gender);
   };
   const [speechNotice, setSpeechNotice] = useState<string | null>(null);
-  const [arabicVoiceAvailable, setArabicVoiceAvailable] = useState<boolean | null>(null);
-  const [audioPackState, setAudioPackState] = useState<"unknown" | "not-downloaded" | "downloading" | "downloaded" | "error">("unknown");
-  const [audioPackProgress, setAudioPackProgress] = useState(0);
-  const [audioPackDismissed, setAudioPackDismissed] = useState(() => {
-    if (typeof window === "undefined") return false;
-    try { return window.localStorage.getItem("arabicAudioPackDismissed") === "1"; } catch { return false; }
-  });
+  const [parentProfile, setParentProfile] = useState<ParentProfile | null>(() => loadParentProfile());
+  const [showOnboarding, setShowOnboarding] = useState<boolean>(() => !isParentOnboardingDone());
+  const [onboardingReturn, setOnboardingReturn] = useState<"home" | "progress">("home");
   useEffect(() => {
     primeSpeechVoices();
     const onNotice = (event: Event) => setSpeechNotice((event as CustomEvent<string | null>).detail);
     window.addEventListener(SPEECH_NOTICE_EVENT, onNotice);
-    const updateVoice = () => setArabicVoiceAvailable(hasArabicDeviceVoice());
-    updateVoice();
-    const voiceTimer = window.setTimeout(updateVoice, 1500);
-    window.speechSynthesis?.addEventListener?.("voiceschanged", updateVoice);
-    void countDownloadedArabicAudio().then((count) => {
-      setAudioPackProgress(count);
-      setAudioPackState(count >= arabicAudioUrls.length ? "downloaded" : "not-downloaded");
-    });
-    return () => {
-      window.removeEventListener(SPEECH_NOTICE_EVENT, onNotice);
-      window.clearTimeout(voiceTimer);
-      window.speechSynthesis?.removeEventListener?.("voiceschanged", updateVoice);
-    };
-  }, []);
-  const downloadAudioPack = async () => {
-    setAudioPackState("downloading");
-    setAudioPackProgress(0);
-    try {
-      await downloadArabicAudioPack((done) => setAudioPackProgress(done));
-      setAudioPackState("downloaded");
-      setSpeechNotice(null);
-    } catch {
-      setAudioPackState("error");
+    // The audio download feature is cancelled: delete any pack saved by
+    // an earlier version so nothing of it remains on the phone.
+    if ("caches" in window) {
+      void Promise.all(["arabic-audio-v1", "arabic-audio-v2", "arabic-audio-v3", "arabic-audio-v4", "arabic-audio-v5"].map((name) => window.caches.delete(name).catch(() => false)));
     }
-  };
-  const dismissAudioPack = () => {
-    setAudioPackDismissed(true);
-    try { window.localStorage.setItem("arabicAudioPackDismissed", "1"); } catch { /* private mode */ }
-  };
+    try {
+      window.localStorage.removeItem("arabicAudioPackDownloaded");
+      window.localStorage.removeItem("arabicAudioPackDismissed");
+    } catch { /* private mode */ }
+    return () => window.removeEventListener(SPEECH_NOTICE_EVENT, onNotice);
+  }, []);
   const saveProgress = (next: Partial<LearningProgress>) => {
     setProgressData((current) => {
       const updated = { ...current, ...next };
@@ -812,6 +746,7 @@ function Home() {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
   const goHome = () => {
+    setShowOnboarding(false);
     const state = typeof window !== "undefined"
       ? (window.history.state as { alfBaa?: string } | null)
       : null;
@@ -852,6 +787,24 @@ function Home() {
     if (choice === "english") { switchLearningTarget("english"); goToTab("words", language === "ar" ? "الإنجليزية" : "English"); return; }
     goToTab(choice);
   };
+  const goRecommended = (action: PathAction) => {
+    if (action === "arabic" || action === "english" || action === "drawing" || action === "math" || action === "play") { chooseLearning(action); return; }
+    if (action === "today") { switchLearningTarget("arabic"); goToTab("today", language === "ar" ? "درس اليوم" : "Today’s lesson"); return; }
+    goToTab(action, action === "letters" ? (language === "ar" ? "الحروف ومخارجها" : "Letters") : (language === "ar" ? "الكلمات والعبارات" : "Words"));
+  };
+  const finishOnboarding = (profile: ParentProfile) => {
+    saveParentProfile(profile);
+    setParentProfile(profile);
+    setShowOnboarding(false);
+    if (onboardingReturn === "home") setShowChooser(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const skipOnboarding = () => {
+    markParentOnboardingDone();
+    setShowOnboarding(false);
+    if (onboardingReturn === "home") setShowChooser(true);
+  };
+  const editParentProfile = () => { setOnboardingReturn("progress"); setShowOnboarding(true); window.scrollTo({ top: 0 }); };
   const markWordReviewed = () => saveProgress({ reviewedWords: progressData.reviewedWords + 1 });
   const chooseAnswer = (answer: string) => { if (selectedAnswer) return; setSelectedAnswer(answer); if (answer === question.answer) setScore((current) => current + 1); };
   const chooseGameOption = (choice: string) => { if (gameChoice) return; setGameChoice(choice); if (choice === (gameType === "words" ? matchCards[gameIndex].word : matchCards[gameIndex].letter)) setGameScore((current) => current + 1); };
@@ -875,16 +828,16 @@ function Home() {
         <div className="flex items-center gap-2">{!showChooser && <button type="button" className="home-return-button" onClick={goHome} aria-label={language === "ar" ? "العودة إلى الرئيسية" : "Back to home"}><span aria-hidden="true">🏠</span><span>{language === "ar" ? "الرئيسية" : "Home"}</span></button>}<button type="button" onClick={toggleTheme} className="icon-button" aria-label={language === "ar" ? (theme === "dark" ? "الوضع النهاري" : "الوضع الليلي") : (theme === "dark" ? "Light mode" : "Dark mode")} aria-pressed={theme === "dark"}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button><ShareAppButton language={language} /><div className="language-switch" role="group" aria-label="Choose language"><button onClick={() => switchLanguage("en")} className={language === "en" ? "is-selected" : ""}>EN</button><button onClick={() => switchLanguage("ar")} className={language === "ar" ? "is-selected" : ""}>ع</button></div></div>
       </div></header>
 
-      {speechNotice && <div role="alert" className="container pt-4"><div className="flex items-start justify-between gap-3 rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm font-bold leading-6 text-ink"><span>{language === "ar" ? "تعذّر تشغيل النطق العربي الآن. النطق مدمج في الموقع ولا يحتاج صوتاً عربياً في هاتفك: تحقق من الاتصال، أو نزّل الصوت العربي ليُحفظ داخل الموقع على هاتفك ويعمل دون اتصال." : "Arabic pronunciation could not play just now. It is embedded in this site and needs no Arabic voice on your phone: check your connection, or download the Arabic audio so it is saved inside this site on your phone and works offline."}</span><span className="flex shrink-0 items-center gap-2">{audioPackState !== "downloaded" && <button className="button-ghost" onClick={() => void downloadAudioPack()} disabled={audioPackState === "downloading"}>{audioPackState === "downloading" ? `${audioPackProgress}/${arabicAudioUrls.length}` : language === "ar" ? "تنزيل الصوت العربي" : "Download Arabic audio"}</button>}<button className="icon-button shrink-0" onClick={() => setSpeechNotice(null)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={16} /></button></span></div></div>}
+      {speechNotice && <div role="alert" className="container pt-4"><div className="flex items-start justify-between gap-3 rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm font-bold leading-6 text-ink"><span>{language === "ar" ? "تعذّر تشغيل النطق العربي الآن. النطق مدمج في الموقع ولا يحتاج صوتاً عربياً في هاتفك، تحقق من الاتصال وحاول مجدداً." : "Arabic pronunciation could not play just now. It is embedded in this site and needs no Arabic voice on your phone; check your connection and try again."}</span><button className="icon-button shrink-0" onClick={() => setSpeechNotice(null)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={16} /></button></div></div>}
 
-      {!showChooser && audioPackState !== "unknown" && !audioPackDismissed && (arabicVoiceAvailable === false || audioPackState !== "downloaded") && <div className="container pt-4"><div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sage/30 bg-sage/10 px-4 py-3 text-sm font-bold leading-6 text-ink"><span className="min-w-0 flex-1">{audioPackState === "downloaded" ? (language === "ar" ? "حُفظ الصوت العربي داخل الموقع على هاتفك، وسيعمل النطق دون اتصال." : "Arabic audio is saved inside this site on your phone, and pronunciation will work offline.") : language === "ar" ? "الصوت العربي مدمج في الموقع ويعمل حتى لو لم يوجد صوت عربي في هاتفك. نزّله ليُحفظ داخل الموقع على هاتفك ويعمل دون اتصال. ملاحظة: هذا لا يثبّت صوتاً في نظام الهاتف؛ لتثبيت صوت نظام افتح الإعدادات ← تحويل النص إلى كلام ← تثبيت بيانات الصوت العربي." : "Arabic audio is embedded in this site and works even if your phone has no Arabic voice. Download it to save it inside this site on your phone for offline use. Note: this does not install a system voice; for that, open Settings → Text-to-speech → install Arabic voice data."}{audioPackState === "error" && <span className="block text-coral">{language === "ar" ? "تعذّر التنزيل الآن، تحقق من الاتصال وحاول مجدداً." : "Download failed just now; check your connection and try again."}</span>}</span><span className="flex shrink-0 items-center gap-2">{audioPackState !== "downloaded" && <button className="button-primary" onClick={() => void downloadAudioPack()} disabled={audioPackState === "downloading"}>{audioPackState === "downloading" ? `${language === "ar" ? "جارٍ التنزيل" : "Downloading"} ${audioPackProgress}/${arabicAudioUrls.length}` : language === "ar" ? "تنزيل الصوت العربي" : "Download Arabic audio"}</button>}<button className="icon-button shrink-0" onClick={dismissAudioPack} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={16} /></button></span></div></div>}
 
             
 
-      <main id="top">{showChooser ? <section className="container chooser-wrap" aria-label={language === "ar" ? "اختر ما تريد تعلمه" : "Choose what to learn"}>
+      <main id="top">{showOnboarding ? <ParentOnboarding language={language} initial={parentProfile} onDone={finishOnboarding} onSkip={skipOnboarding} /> : showChooser ? <section className="container chooser-wrap" aria-label={language === "ar" ? "اختر ما تريد تعلمه" : "Choose what to learn"}>
           <p className="chooser-greeting">{hasProgress ? (language === "ar" ? "👋 مرحباً بعودتك" : "👋 Welcome back") : (language === "ar" ? "👋 مرحباً بك في ألف باء" : "👋 Welcome to Alif Baa")}</p>
           <h1 className="chooser-title">{language === "ar" ? "ماذا تريد أن تتعلم؟" : "What do you want to learn?"}</h1>
           {hasProgress && <button type="button" className="chooser-continue" onClick={() => goToTab(lastTab)}><PlayCircle size={20} />{language === "ar" ? "تابِع من حيث توقفت" : "Continue where you left off"}</button>}
+          {parentProfile && <RecommendedPath language={language} profile={parentProfile} onGo={goRecommended} onEdit={() => { setOnboardingReturn("home"); setShowOnboarding(true); window.scrollTo({ top: 0 }); }} />}
           <div className="chooser-grid">
             <button type="button" className="chooser-card chooser-arabic" onClick={() => chooseLearning("arabic")}><span className="chooser-icon" aria-hidden="true">أ ب</span><span className="chooser-card-title">{language === "ar" ? "العربية" : "Arabic"}</span></button>
             <button type="button" className="chooser-card chooser-english" onClick={() => chooseLearning("english")}><span className="chooser-icon" dir="ltr" aria-hidden="true">Aa</span><span className="chooser-card-title">{language === "ar" ? "الإنجليزية" : "English"}</span></button>
@@ -898,6 +851,7 @@ function Home() {
           </div>
           <p className="chooser-tools-label">{language === "ar" ? "المهمات والرئيسيات" : "Main tasks & tools"}</p>
           <div className="chooser-tools">
+            <InstallAppButton language={language} className="chooser-tool" showLabel />
             <ShareAppButton language={language} className="chooser-tool" showLabel />
           </div>
         </section> : <>{activeTab === "today" && <><div className="pt-8 sm:pt-12"><DailyLesson
@@ -951,15 +905,17 @@ function Home() {
               <p className="mt-3 text-xs leading-6 text-ink/55">{language === "ar" ? "لغة الواجهة عند أول زيارة بحسب لغة هاتفك، واختيارك هنا يُحفظ ويتغلب." : "On your first visit the interface follows your phone language; your choice here is saved and wins."}</p>
             </article>
             <article className="rounded-3xl border border-ink/10 bg-white/60 p-5 shadow-soft">
-              <h3 className="font-display text-xl font-extrabold text-ink">{language === "ar" ? "الصوت العربي" : "Arabic audio"}</h3>
-              <p className="mt-3 text-sm leading-7 text-ink/60">{audioPackState === "downloaded" ? (language === "ar" ? "حُفظ الصوت العربي داخل الموقع على هاتفك، ويعمل النطق دون اتصال." : "Arabic audio is saved inside this site on your phone, and pronunciation works offline.") : language === "ar" ? "النطق العربي مدمج في الموقع ويعمل حتى لو لم يوجد صوت عربي في هاتفك. نزّله ليُحفظ داخل الموقع على هاتفك ويعمل دون اتصال. هذا لا يثبّت صوتاً في نظام الهاتف؛ لتثبيت صوت نظام افتح الإعدادات ← تحويل النص إلى كلام ← تثبيت بيانات الصوت العربي." : "Arabic pronunciation is embedded in this site and works even if your phone has no Arabic voice. Download it to save it inside this site on your phone for offline use. This does not install a system voice; for that, open Settings → Text-to-speech → install Arabic voice data."}</p>
-              {audioPackState !== "downloaded" && <button className="button-primary mt-4" onClick={() => void downloadAudioPack()} disabled={audioPackState === "downloading"}>{audioPackState === "downloading" ? `${language === "ar" ? "جارٍ التنزيل" : "Downloading"} ${audioPackProgress}/${arabicAudioUrls.length}` : language === "ar" ? "تنزيل الصوت العربي" : "Download Arabic audio"}</button>}
-              {audioPackState === "error" && <p className="mt-3 text-sm font-bold text-coral">{language === "ar" ? "تعذّر التنزيل الآن، تحقق من الاتصال وحاول مجدداً." : "Download failed just now; check your connection and try again."}</p>}
+              <h3 className="font-display text-xl font-extrabold text-ink">{language === "ar" ? "التطبيق ومسار طفلك" : "The app & your child’s path"}</h3>
+              <p className="mt-3 text-sm leading-7 text-ink/60">{language === "ar" ? "النطق العربي مدمج في التطبيق ويعمل عند النقر دون تنزيل أي صوت. نزّل التطبيق على هاتفك ليفتح بسرعة كأي تطبيق، وعدّل عمر طفلك وهدفه متى شئت ليتجدد المسار المقترح في الرئيسية." : "Arabic pronunciation is embedded and plays on tap, with no audio to download. Install the app on your phone to open it like any app, and edit your child’s age and goal any time to refresh the suggested home path."}</p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <InstallAppButton language={language} className="button-primary" showLabel />
+                <button type="button" className="kid-action" onClick={editParentProfile}>{language === "ar" ? "تعديل عمر الطفل والهدف" : "Edit child’s age & goal"}</button>
+              </div>
             </article>
           </div>
         </section>
         <section className="container pb-20 sm:pb-28"><div className="closing-card"><div><p className="eyebrow mb-3 text-saffron">{language === "ar" ? "خطوتك التالية" : "Your next step"}</p><h2 className="font-display max-w-xl text-3xl font-bold leading-tight text-paper sm:text-4xl">{language === "ar" ? <>خمس دقائق اليوم،<br />وتقترب أكثر من العربية.</> : <>Take five minutes today,<br />and get closer to Arabic.</>}</h2></div><button className="button-primary shrink-0" onClick={goHome}>{language === "ar" ? "اختر من الرئيسية" : "Choose from home"} <ArrowLeft size={17} /></button></div></section></>}</>}
-      </main>{!showChooser && <footer className="border-t border-ink/10"><div className="container flex flex-col items-center justify-between gap-4 py-8 text-center text-xs font-bold text-ink/45 sm:flex-row sm:text-right"><p>Learn Arabic — a simple space for a beautiful beginning.</p><div className="flex flex-col items-center gap-2 sm:items-end"><p dir="rtl">تم التطوير من قبل م/مختار البرتاني</p><a className="portfolio-link" href="https://mokhtarfolio-kpzbzpzq.manus.space/" target="_blank" rel="noreferrer">View portfolio <ArrowLeft size={13} /></a></div></div></footer>}
+      </main>{!showChooser && <footer className="border-t border-ink/10"><div className="container flex flex-col items-center justify-between gap-4 py-8 text-center text-xs font-bold text-ink/45 sm:flex-row sm:text-right"><p>Learn Arabic — a simple space for a beautiful beginning.</p><div className="flex flex-col items-center gap-2 sm:items-end"><p dir="rtl">تم التطوير من قبل م/مختار البرتاني</p><a className="portfolio-link" href="https://mokhtar-albartani.vercel.app" target="_blank" rel="noreferrer">View portfolio <ArrowLeft size={13} /></a></div></div></footer>}
     </div>
   );
 }

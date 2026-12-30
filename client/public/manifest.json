@@ -1,13 +1,23 @@
 {
   "name": "ألف باء — Arabic for Beginners",
   "short_name": "ألف باء",
-  "description": "Learn Arabic through words, letters, listening and practice.",
+  "description": "ألف باء: تعلّم العربية والإنجليزية والرسم والحساب للأطفال بمسار يناسب عمر طفلك.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#fff8e7",
   "theme_color": "#0b2d59",
   "icons": [
-    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}
-  ]
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "id": "/",
+  "scope": "/"
 }

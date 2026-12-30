@@ -165,6 +165,3 @@ export const arabicAudioFiles: Record<string, string> = {
   "ذَهَبِيّ": "d6d426405e5b.mp3",
 };
 
-export const arabicAudioUrls: string[] = Array.from(
-  new Set(Object.values(arabicAudioFiles).map((file) => `/audio/ar/${file}?v=5`)),
-);
