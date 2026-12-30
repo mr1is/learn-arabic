@@ -32,7 +32,14 @@
         window.__alfBaaInstallPrompt = event;
         window.dispatchEvent(new Event("alfbaa-install-available"));
       });
-      window.addEventListener("appinstalled", () => { window.__alfBaaInstallPrompt = null; });
+      window.addEventListener("appinstalled", () => {
+        window.__alfBaaInstallPrompt = null;
+        try { window.localStorage.setItem("alfBaaAppInstalled", "1"); } catch {}
+      });
+      // A fresh install prompt means the app is not installed (any more).
+      window.addEventListener("beforeinstallprompt", () => {
+        try { window.localStorage.removeItem("alfBaaAppInstalled"); } catch {}
+      });
     </script>
     <meta name="theme-color" content="#0b2d59" />
     <title>تعلم اللغة العربية للمبتدئين | ألف باء</title>
