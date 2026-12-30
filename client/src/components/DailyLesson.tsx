@@ -52,23 +52,21 @@ export function DailyLesson({ language, vocabulary, onSpeak, pronunciationFocus 
   const currentLessonWords = currentLesson.words.map(findLessonWord).filter((item): item is VocabularyItem => Boolean(item));
   const previousLessonWords = lessonIndex > 0 ? lessonPlans[lessonIndex - 1].words.map(findLessonWord).filter((item): item is VocabularyItem => Boolean(item)) : [];
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const goLesson = (index: number) => { setLessonIndex(Math.max(0, Math.min(lessonPlans.length - 1, index))); scrollTo("daily"); };
 
   return (
     <section id="daily" className="container scroll-mt-24 pb-20 sm:pb-28">
       <SectionLabel eyebrow="Today’s mini lesson">{language === "ar" ? `درس ${lessonIndex + 1} من ${lessonPlans.length}: ${currentLesson.title}` : `Lesson ${lessonIndex + 1} of ${lessonPlans.length}: ${currentLesson.titleEn}`}</SectionLabel>
       <p className="mb-6 max-w-2xl text-sm leading-7 text-ink/60">{language === "ar" ? "دروس مرتبة من الأسهل إلى الأصعب، وكل درس يبدأ بمراجعة سريعة لكلمات الدرس السابق قبل الكلمات الجديدة، ثم استمع وانتبه لمخارج الحروف، والعب، واختبر نفسك." : "Lessons are ordered from easiest to hardest. Each lesson starts with a quick review of the previous lesson’s words, then listen and notice each letter’s makhraj, play, and test yourself."}</p>
-      <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label={language === "ar" ? "الدروس مرتبة من الأسهل إلى الأصعب" : "Lessons, easiest first"}>
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" role="tablist" aria-label={language === "ar" ? "الدروس مرتبة من الأسهل إلى الأصعب" : "Lessons, easiest first"}>
         {lessonPlans.map((lesson, index) => (
-          <button key={lesson.titleEn} role="tab" aria-selected={lessonIndex === index} onClick={() => setLessonIndex(index)} className={`category-filter shrink-0 ${lessonIndex === index ? "is-active" : ""}`}>
-            {language === "ar" ? `${index + 1} · ${lesson.title}` : `${index + 1} · ${lesson.titleEn}`}
+          <button key={lesson.titleEn} role="tab" aria-selected={lessonIndex === index} onClick={() => goLesson(index)} className={`lesson-tab ${lessonIndex === index ? "is-active" : ""}`}>
+            <span className="lesson-tab-number">{index + 1}</span>
+            <span>{language === "ar" ? lesson.title : lesson.titleEn}</span>
           </button>
         ))}
       </div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <button className={`kid-action ${lessonIndex === 0 ? "pointer-events-none opacity-30" : ""}`} onClick={() => setLessonIndex((current) => Math.max(0, current - 1))}><ArrowLeft size={16} className="rotate-180" />{language === "ar" ? "الدرس السابق" : "Previous lesson"}</button>
-        <span className="text-xs font-bold text-ink/45">{language === "ar" ? `${currentLessonWords.length} كلمات · من الأسهل إلى الأصعب` : `${currentLessonWords.length} words · easiest to hardest`}</span>
-        <button className={`kid-action ${lessonIndex === lessonPlans.length - 1 ? "pointer-events-none opacity-30" : ""}`} onClick={() => setLessonIndex((current) => Math.min(lessonPlans.length - 1, current + 1))}>{language === "ar" ? "الدرس التالي" : "Next lesson"}<ArrowLeft size={16} /></button>
-      </div>
+      <p className="mb-6 text-xs font-bold text-ink/45">{language === "ar" ? `${currentLessonWords.length} كلمات · من الأسهل إلى الأصعب` : `${currentLessonWords.length} words · easiest to hardest`}</p>
       {lessonIndex > 0 && (
         <div className="mb-8 rounded-3xl border border-ink/10 bg-cream p-5 sm:p-6">
           <p className="eyebrow mb-2">{language === "ar" ? "مراجعة سريعة قبل الجديد" : "Quick review before the new words"}</p>
@@ -99,6 +97,10 @@ export function DailyLesson({ language, vocabulary, onSpeak, pronunciationFocus 
             <p className="mt-2 text-[11px] font-bold leading-5 text-ink/45">{pronunciationFocus(item.arabic)}</p>
           </article>
         ))}
+      </div>
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+        <button className={`kid-action ${lessonIndex === 0 ? "pointer-events-none opacity-30" : ""}`} onClick={() => goLesson(lessonIndex - 1)}><ArrowLeft size={16} className="rotate-180" />{language === "ar" ? "الدرس السابق" : "Previous lesson"}</button>
+        <button className={`kid-action lesson-next ${lessonIndex === lessonPlans.length - 1 ? "pointer-events-none opacity-30" : ""}`} onClick={() => goLesson(lessonIndex + 1)}>{language === "ar" ? "الدرس التالي" : "Next lesson"}<ArrowLeft size={16} /></button>
       </div>
     </section>
   );

@@ -602,3 +602,15 @@ button:active:not(:disabled) { filter: brightness(.86); }
 .install-guide-floating { position: fixed; z-index: 60; inset-inline: 1rem; bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); margin-top: 0; box-shadow: 0 14px 32px rgba(11,45,89,.22); }
 .dark .install-floating { background: linear-gradient(145deg, #d97706, #c2410c); box-shadow: 0 14px 32px rgba(0,0,0,.45); }
 .dark .install-guide { background: rgba(18,41,74,.95); border-color: rgba(243,234,210,.2); color: #f3ead2; }
+
+/* Daily lesson: full lesson grid, never a clipped horizontal row */
+.lesson-tab { display: flex; align-items: center; gap: .6rem; min-height: 64px; border: 2px solid rgba(11,45,89,.12); border-radius: 1.25rem; padding: .7rem .85rem; background: rgba(255,255,255,.82); color: rgba(11,45,89,.78); font-size: .92rem; font-weight: 800; line-height: 1.35; text-align: start; box-shadow: 0 6px 14px rgba(11,45,89,.06); transition: transform 160ms ease, filter 160ms ease, border-color 160ms ease, background-color 160ms ease; }
+.lesson-tab:hover { transform: translateY(-2px); border-color: rgba(14,156,220,.5); }
+.lesson-tab:active { filter: brightness(.86); transform: scale(.97); }
+.lesson-tab-number { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 999px; background: rgba(14,156,220,.14); color: #0b6fa8; font-size: .95rem; }
+.lesson-tab.is-active { border-color: #0a7cb8; background: #0a7cb8; color: #ffffff; box-shadow: 0 10px 20px rgba(10,124,184,.32); }
+.lesson-tab.is-active .lesson-tab-number { background: rgba(255,255,255,.25); color: #ffffff; }
+.lesson-next { border-color: #0a7cb8; background: #0a7cb8; color: #ffffff; }
+.dark .lesson-tab { background: rgba(18,41,74,.9); border-color: rgba(243,234,210,.14); color: rgba(243,234,210,.85); }
+.dark .lesson-tab.is-active { border-color: #0e9cdc; background: #0e9cdc; color: #ffffff; }
+.dark .lesson-next { border-color: #0e9cdc; background: #0e9cdc; color: #ffffff; }
