@@ -295,6 +295,18 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
+const INSTALLED_KEY = "alfBaaAppInstalled";
+
+function wasInstalled(): boolean {
+  try { return window.localStorage.getItem(INSTALLED_KEY) === "1"; } catch { return false; }
+}
+function rememberInstalled() {
+  try { window.localStorage.setItem(INSTALLED_KEY, "1"); } catch { /* ignore */ }
+}
+function forgetInstalled() {
+  try { window.localStorage.removeItem(INSTALLED_KEY); } catch { /* ignore */ }
+}
+
 function isStandalone(): boolean {
   if (typeof window === "undefined") return false;
   return (
@@ -317,11 +329,18 @@ export function InstallAppButton({
   floating?: boolean;
 }) {
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
-  const [installed, setInstalled] = useState<boolean>(() => isStandalone());
+  const [installed, setInstalled] = useState<boolean>(() => isStandalone() || wasInstalled());
   const [showGuide, setShowGuide] = useState(false);
 
   useEffect(() => {
-    setInstalled(isStandalone());
+    // Installed earlier (even in a browser tab after refresh): stay hidden.
+    if (isStandalone()) rememberInstalled();
+    setInstalled(isStandalone() || wasInstalled());
+    // Chrome can also confirm an installed related app directly.
+    const nav = window.navigator as Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> };
+    nav.getInstalledRelatedApps?.().then((apps) => {
+      if (apps && apps.length > 0) { rememberInstalled(); setInstalled(true); }
+    }).catch(() => undefined);
     // The prompt is captured in index.html before the app loads; pick it
     // up here so a tap installs directly, with no manual steps.
     const readCaptured = () => {
@@ -331,10 +350,13 @@ export function InstallAppButton({
     readCaptured();
     const onPrompt = (event: Event) => {
       event.preventDefault();
+      forgetInstalled();
+      setInstalled(false);
       (window as InstallWindow).__alfBaaInstallPrompt = event as BeforeInstallPromptEvent;
       setPromptEvent(event as BeforeInstallPromptEvent);
     };
     const onInstalled = () => {
+      rememberInstalled();
       setInstalled(true);
       setPromptEvent(null);
       setShowGuide(false);
@@ -358,7 +380,7 @@ export function InstallAppButton({
       setShowGuide(false);
       await event.prompt();
       const choice = await event.userChoice.catch(() => null);
-      if (choice?.outcome === "accepted") setInstalled(true);
+      if (choice?.outcome === "accepted") { rememberInstalled(); setInstalled(true); }
       (window as InstallWindow).__alfBaaInstallPrompt = null;
       setPromptEvent(null);
       return;
