@@ -651,6 +651,20 @@ function Home() {
   const [parentProfile, setParentProfile] = useState<ParentProfile | null>(() => loadParentProfile());
   const [showOnboarding, setShowOnboarding] = useState<boolean>(() => !isParentOnboardingDone());
   const [onboardingReturn, setOnboardingReturn] = useState<"home" | "progress">("home");
+  // Once a parent chooses a path, home shows only that path's step
+  // buttons — not every section. All sections stay hidden until the
+  // parent edits the path or explicitly asks to see everything.
+  const [showAllSections, setShowAllSections] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try { return window.localStorage.getItem("alfBaaShowAllSections") === "1"; } catch { return false; }
+  });
+  const setShowAll = (next: boolean) => {
+    setShowAllSections(next);
+    try {
+      if (next) window.localStorage.setItem("alfBaaShowAllSections", "1");
+      else window.localStorage.removeItem("alfBaaShowAllSections");
+    } catch { /* private mode */ }
+  };
   useEffect(() => {
     primeSpeechVoices();
     const onNotice = (event: Event) => setSpeechNotice((event as CustomEvent<string | null>).detail);
@@ -795,6 +809,7 @@ function Home() {
   const finishOnboarding = (profile: ParentProfile) => {
     saveParentProfile(profile);
     setParentProfile(profile);
+    setShowAll(false);
     setShowOnboarding(false);
     if (onboardingReturn === "home") setShowChooser(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -835,10 +850,12 @@ function Home() {
 
       <main id="top">{showOnboarding ? <ParentOnboarding language={language} initial={parentProfile} onDone={finishOnboarding} onSkip={skipOnboarding} /> : showChooser ? <section className="container chooser-wrap" aria-label={language === "ar" ? "اختر ما تريد تعلمه" : "Choose what to learn"}>
           <p className="chooser-greeting">{hasProgress ? (language === "ar" ? "👋 مرحباً بعودتك" : "👋 Welcome back") : (language === "ar" ? "👋 مرحباً بك في ألف باء" : "👋 Welcome to Alif Baa")}</p>
-          <h1 className="chooser-title">{language === "ar" ? "ماذا تريد أن تتعلم؟" : "What do you want to learn?"}</h1>
-          {hasProgress && <button type="button" className="chooser-continue" onClick={() => goToTab(lastTab)}><PlayCircle size={20} />{language === "ar" ? "تابِع من حيث توقفت" : "Continue where you left off"}</button>}
+          <h1 className="chooser-title">{parentProfile && !showAllSections ? (language === "ar" ? "مسار طفلك" : "Your child’s path") : (language === "ar" ? "ماذا تريد أن تتعلم؟" : "What do you want to learn?")}</h1>
+          {hasProgress && !(parentProfile && !showAllSections) && <button type="button" className="chooser-continue" onClick={() => goToTab(lastTab)}><PlayCircle size={20} />{language === "ar" ? "تابِع من حيث توقفت" : "Continue where you left off"}</button>}
           {parentProfile && <RecommendedPath language={language} profile={parentProfile} onGo={goRecommended} onEdit={() => { setOnboardingReturn("home"); setShowOnboarding(true); window.scrollTo({ top: 0 }); }} />}
-          <div className="chooser-grid">
+          {parentProfile && !showAllSections && <button type="button" className="parent-skip" onClick={() => setShowAll(true)}>{language === "ar" ? "عرض كل الأقسام" : "Show all sections"}</button>}
+          {parentProfile && showAllSections && <button type="button" className="parent-skip" onClick={() => setShowAll(false)}>{language === "ar" ? "عرض مسار طفلي فقط" : "Show only my child’s path"}</button>}
+          {!(parentProfile && !showAllSections) && <div className="chooser-grid">
             <button type="button" className="chooser-card chooser-arabic" onClick={() => chooseLearning("arabic")}><span className="chooser-icon" aria-hidden="true">أ ب</span><span className="chooser-card-title">{language === "ar" ? "العربية" : "Arabic"}</span></button>
             <button type="button" className="chooser-card chooser-english" onClick={() => chooseLearning("english")}><span className="chooser-icon" dir="ltr" aria-hidden="true">Aa</span><span className="chooser-card-title">{language === "ar" ? "الإنجليزية" : "English"}</span></button>
             <button type="button" className="chooser-card chooser-today" onClick={() => { switchLearningTarget("arabic"); goToTab("today", language === "ar" ? "درس اليوم" : "Today’s lesson"); }}><span className="chooser-icon" aria-hidden="true"><PlayCircle size={30} /></span><span className="chooser-card-title">{language === "ar" ? "درس اليوم" : "Today’s lesson"}</span></button>
@@ -848,7 +865,7 @@ function Home() {
             <button type="button" className="chooser-card chooser-math" onClick={() => chooseLearning("math")}><span className="chooser-icon" aria-hidden="true"><Calculator size={30} /></span><span className="chooser-card-title">{language === "ar" ? "الحساب" : "Maths"}</span></button>
             <button type="button" className="chooser-card chooser-play" onClick={() => chooseLearning("play")}><span className="chooser-icon" aria-hidden="true"><Sparkles size={30} /></span><span className="chooser-card-title">{language === "ar" ? "اللعب والاختبار" : "Play & quiz"}</span></button>
             <button type="button" className="chooser-card chooser-progress" onClick={() => goToTab("progress", language === "ar" ? "التقدم والإعدادات" : "Progress")}><span className="chooser-icon" aria-hidden="true"><Trophy size={30} /></span><span className="chooser-card-title">{language === "ar" ? "التقدم والإعدادات" : "Progress & settings"}</span></button>
-          </div>
+          </div>}
           <p className="chooser-tools-label">{language === "ar" ? "المهمات والرئيسيات" : "Main tasks & tools"}</p>
           <div className="chooser-tools">
             <InstallAppButton language={language} className="chooser-tool" showLabel />
