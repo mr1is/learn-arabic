@@ -303,14 +303,18 @@ function isStandalone(): boolean {
   );
 }
 
+type InstallWindow = Window & { __alfBaaInstallPrompt?: BeforeInstallPromptEvent | null };
+
 export function InstallAppButton({
   language,
   className = "chooser-tool",
   showLabel = true,
+  floating = false,
 }: {
   language: Lang;
   className?: string;
   showLabel?: boolean;
+  floating?: boolean;
 }) {
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState<boolean>(() => isStandalone());
@@ -318,8 +322,16 @@ export function InstallAppButton({
 
   useEffect(() => {
     setInstalled(isStandalone());
+    // The prompt is captured in index.html before the app loads; pick it
+    // up here so a tap installs directly, with no manual steps.
+    const readCaptured = () => {
+      const captured = (window as InstallWindow).__alfBaaInstallPrompt;
+      if (captured) setPromptEvent(captured);
+    };
+    readCaptured();
     const onPrompt = (event: Event) => {
       event.preventDefault();
+      (window as InstallWindow).__alfBaaInstallPrompt = event as BeforeInstallPromptEvent;
       setPromptEvent(event as BeforeInstallPromptEvent);
     };
     const onInstalled = () => {
@@ -328,24 +340,33 @@ export function InstallAppButton({
       setShowGuide(false);
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("alfbaa-install-available", readCaptured);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("alfbaa-install-available", readCaptured);
       window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
 
   const install = async () => {
     if (installed) return;
-    if (promptEvent) {
-      await promptEvent.prompt();
-      const choice = await promptEvent.userChoice.catch(() => null);
+    // Direct system install first; manual steps only if this device
+    // truly cannot offer the prompt (e.g. iPhone Safari).
+    const event = promptEvent ?? (window as InstallWindow).__alfBaaInstallPrompt ?? null;
+    if (event) {
+      setShowGuide(false);
+      await event.prompt();
+      const choice = await event.userChoice.catch(() => null);
       if (choice?.outcome === "accepted") setInstalled(true);
+      (window as InstallWindow).__alfBaaInstallPrompt = null;
       setPromptEvent(null);
       return;
     }
     setShowGuide((current) => !current);
   };
+
+  if (floating && installed) return null;
 
   const isIos = typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
 
@@ -354,7 +375,7 @@ export function InstallAppButton({
       <button
         type="button"
         onClick={() => void install()}
-        className={className}
+        className={floating ? "install-floating" : className}
         disabled={installed}
         aria-label={t(language, "تنزيل التطبيق", "Download the app")}
       >
@@ -362,7 +383,7 @@ export function InstallAppButton({
         {showLabel && <span>{installed ? t(language, "التطبيق مثبت ✓", "App installed ✓") : t(language, "تنزيل التطبيق", "Download the app")}</span>}
       </button>
       {showGuide && !installed && (
-        <div className="install-guide" role="note">
+        <div className={floating ? "install-guide install-guide-floating" : "install-guide"} role="note">
           <span>
             {isIos
               ? t(language, "على آيفون: اضغط زر المشاركة في المتصفح ثم «إضافة إلى الشاشة الرئيسية».", "On iPhone: tap the browser Share button, then “Add to Home Screen”.")
