@@ -3,6 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (() => {
+        try {
+          const saved = window.localStorage.getItem("learningLanguage");
+          const device = (window.navigator.languages?.[0] || window.navigator.language || "").toLowerCase();
+          const language = saved === "ar" || saved === "en" ? saved : device.startsWith("ar") ? "ar" : "en";
+          document.documentElement.lang = language;
+          document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+        } catch {
+          const device = (window.navigator.language || "").toLowerCase();
+          const language = device.startsWith("ar") ? "ar" : "en";
+          document.documentElement.lang = language;
+          document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+        }
+      })();
+    </script>
     <meta name="theme-color" content="#0b2d59" />
     <title>تعلم اللغة العربية للمبتدئين | ألف باء</title>
     <meta name="description" content="تعلم اللغة العربية للمبتدئين بطريقة تفاعلية: الحروف العربية، كلمات يومية، عبارات مفيدة، ودروس قصيرة وتمارين سهلة لغير الناطقين بالعربية." />
