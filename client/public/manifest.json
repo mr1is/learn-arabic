@@ -23,5 +23,12 @@
   "id": "/",
   "scope": "/",
   "lang": "ar",
-  "dir": "rtl"
+  "dir": "rtl",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://learn-arabic-brown.vercel.app/manifest.json"
+    }
+  ],
+  "prefer_related_applications": false
 }
