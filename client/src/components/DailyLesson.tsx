@@ -65,9 +65,9 @@ export function DailyLesson({ language, vocabulary, onSpeak, pronunciationFocus 
         ))}
       </div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <button className={`button-ghost ${lessonIndex === 0 ? "pointer-events-none opacity-30" : ""}`} onClick={() => setLessonIndex((current) => Math.max(0, current - 1))}><ArrowLeft size={16} className="rotate-180" />{language === "ar" ? "الدرس السابق" : "Previous lesson"}</button>
+        <button className={`kid-action ${lessonIndex === 0 ? "pointer-events-none opacity-30" : ""}`} onClick={() => setLessonIndex((current) => Math.max(0, current - 1))}><ArrowLeft size={16} className="rotate-180" />{language === "ar" ? "الدرس السابق" : "Previous lesson"}</button>
         <span className="text-xs font-bold text-ink/45">{language === "ar" ? `${currentLessonWords.length} كلمات · من الأسهل إلى الأصعب` : `${currentLessonWords.length} words · easiest to hardest`}</span>
-        <button className={`button-ghost ${lessonIndex === lessonPlans.length - 1 ? "pointer-events-none opacity-30" : ""}`} onClick={() => setLessonIndex((current) => Math.min(lessonPlans.length - 1, current + 1))}>{language === "ar" ? "الدرس التالي" : "Next lesson"}<ArrowLeft size={16} /></button>
+        <button className={`kid-action ${lessonIndex === lessonPlans.length - 1 ? "pointer-events-none opacity-30" : ""}`} onClick={() => setLessonIndex((current) => Math.min(lessonPlans.length - 1, current + 1))}>{language === "ar" ? "الدرس التالي" : "Next lesson"}<ArrowLeft size={16} /></button>
       </div>
       {lessonIndex > 0 && (
         <div className="mb-8 rounded-3xl border border-ink/10 bg-cream p-5 sm:p-6">
@@ -85,7 +85,7 @@ export function DailyLesson({ language, vocabulary, onSpeak, pronunciationFocus 
       )}
       <ol className="mb-8 grid gap-3 sm:grid-cols-3">
         {[[language === "ar" ? "١ · استمع" : "1 · Listen", "daily"], [language === "ar" ? "٢ · العب" : "2 · Play", "games"], [language === "ar" ? "٣ · اختبر نفسك" : "3 · Test yourself", "quiz"]].map(([label, id]) => (
-          <li key={id}><button className="button-ghost w-full justify-center" onClick={() => scrollTo(id)}>{label}</button></li>
+          <li key={id}><button className="kid-action w-full justify-center" onClick={() => scrollTo(id)}>{label}</button></li>
         ))}
       </ol>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

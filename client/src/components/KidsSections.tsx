@@ -147,7 +147,7 @@ export function DrawingSection({ language }: { language: Lang }) {
       <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label={t(language, "اختر ما تتتبعه", "Choose what to trace")}>
         {traceGuides.map((g) => (
           <button key={g} type="button" onClick={() => setGuide(g)} aria-pressed={guide === g}
-            className={`flex h-12 w-12 items-center justify-center rounded-2xl border text-2xl font-bold transition ${guide === g ? "border-[#b45309] bg-[#d97706] text-white" : "border-ink/10 bg-white/70 text-ink"}`}>
+            className={`flex h-14 w-14 items-center justify-center rounded-[20px] border-2 text-[1.7rem] font-bold shadow-soft transition ${guide === g ? "border-[#b45309] bg-[#d97706] text-white scale-105" : "border-ink/10 bg-white/80 text-ink"}`}>
             {g}
           </button>
         ))}
@@ -170,22 +170,22 @@ export function DrawingSection({ language }: { language: Lang }) {
         <div className="flex gap-2" role="group" aria-label={t(language, "حجم القلم", "Brush size")}>
           {[4, 8, 14].map((s) => (
             <button key={s} type="button" onClick={() => setSize(s)} aria-pressed={size === s}
-              className={`flex h-11 w-11 items-center justify-center rounded-2xl border ${size === s ? "border-coral bg-coral/10" : "border-ink/10 bg-white/70"}`}>
+              className={`flex h-12 w-12 items-center justify-center rounded-full border-2 shadow-soft transition ${size === s ? "border-coral bg-coral/15 scale-105" : "border-ink/10 bg-white/80"}`}>
               <span className="rounded-full bg-ink" style={{ width: s, height: s }} />
             </button>
           ))}
         </div>
-        <button type="button" onClick={undo} disabled={history.length === 0} className="button-ghost disabled:text-ink/45">
+        <button type="button" onClick={undo} disabled={history.length === 0} className="kid-action disabled:text-ink/45">
           <Undo2 size={16} /> {t(language, "تراجع خطوة", "Undo step")}
         </button>
-        <button type="button" onClick={clear} className="button-ghost"><Eraser size={16} /> {t(language, "مسح الكل", "Clear all")}</button>
+        <button type="button" onClick={clear} className="kid-action"><Eraser size={16} /> {t(language, "مسح الكل", "Clear all")}</button>
       </div>
 
       <h3 className="mt-10 font-display text-2xl font-bold text-ink">{t(language, "لوّن باللمس", "Tap to colour")}</h3>
       <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
         {shapes.map(([name, d]) => (
           <button key={name} type="button" onClick={() => { snapshot(); setFill((f) => ({ ...f, [name]: color })); }}
-            className="rounded-3xl border border-ink/10 bg-white p-4 shadow-soft" aria-label={`${t(language, "لوّن", "Colour")} ${name}`}>
+            className="rounded-[28px] border-2 border-ink/10 bg-white p-4 shadow-soft transition hover:-translate-y-1 active:scale-95" aria-label={`${t(language, "لوّن", "Colour")} ${name}`}>
             <svg viewBox="0 0 100 100" className="mx-auto h-28 w-28">
               <path d={d} fill={fill[name] ?? "#ffffff"} stroke="#16324f" strokeWidth="3" strokeLinejoin="round" />
             </svg>
@@ -239,7 +239,7 @@ export function MathSection({ language, speakArabic, speakEnglish }: { language:
         {numberWords.map(([n, ar, en]) => (
           <button key={n} type="button" aria-pressed={selected === n}
             onClick={() => { setSelected(n); speakNumber(n); }}
-            className={`rounded-3xl border p-3 text-center shadow-soft transition ${selected === n ? "border-[#b45309] bg-[#d97706] text-white" : "border-ink/10 bg-white text-ink"}`}>
+            className={`rounded-[24px] border-2 p-3 py-4 text-center shadow-soft transition ${selected === n ? "border-[#b45309] bg-[#d97706] text-white scale-105" : "border-ink/10 bg-white text-ink"}`}>
             <span className="block text-3xl font-extrabold">{n}</span>
             <span className="mt-1 block text-sm font-bold">{language === "ar" ? ar : en}</span>
             <Volume2 size={14} className="mx-auto mt-1 opacity-70" />
@@ -272,7 +272,7 @@ export function MathSection({ language, speakArabic, speakEnglish }: { language:
             return (
               <button key={option} type="button" disabled={choice !== null}
                 onClick={() => { setChoice(option); if (option === question.answer) { setScore((s) => s + 1); speakNumber(option); } }}
-                className={`rounded-2xl border border-ink/10 bg-white py-4 text-2xl font-extrabold text-ink shadow-soft transition ${state}`}>
+                className={`rounded-[20px] border-2 border-ink/10 bg-white py-5 text-3xl font-extrabold text-ink shadow-soft transition active:scale-95 ${state}`}>
                 {option}
               </button>
             );
@@ -318,7 +318,7 @@ export function ColorsAnimalsSection({ language, speakArabic, speakEnglish }: { 
         {colors.map(([hex, ar, en]) => (
           <button key={hex} type="button"
             onClick={() => { setLastColor(hex); if (language === "ar") speakArabic(ar); else speakEnglish(en); }}
-            className={`rounded-3xl border p-3 text-center shadow-soft transition ${lastColor === hex ? "border-ink scale-[1.03] brightness-[.85]" : "border-ink/10"}`}
+            className={`rounded-[26px] border-2 p-3 pb-4 text-center shadow-soft transition active:scale-95 ${lastColor === hex ? "border-ink scale-[1.04] brightness-[.85]" : "border-white/70"}`}
             style={{ backgroundColor: hex }} aria-label={language === "ar" ? ar : en}>
             <span className={`block pt-8 font-display text-lg font-extrabold ${hex === "#ffffff" || hex === "#f4d35e" ? "text-ink" : "text-white"}`}>
               {language === "ar" ? ar : en}
@@ -335,7 +335,7 @@ export function ColorsAnimalsSection({ language, speakArabic, speakEnglish }: { 
         {animals.map(([emoji, ar, en]) => (
           <button key={ar} type="button"
             onClick={() => { setLastAnimal(ar); if (language === "ar") speakArabic(ar); else speakEnglish(en); }}
-            className={`rounded-3xl border p-4 text-center shadow-soft transition ${lastAnimal === ar ? "border-[#b45309] bg-[#d97706]/20 scale-[1.03]" : "border-ink/10 bg-white"}`}
+            className={`rounded-[26px] border-2 p-4 py-5 text-center shadow-soft transition active:scale-95 ${lastAnimal === ar ? "border-[#b45309] bg-[#d97706]/25 scale-[1.04]" : "border-ink/10 bg-white"}`}
             aria-label={language === "ar" ? ar : en}>
             <span className="block text-5xl" aria-hidden="true">{emoji}</span>
             <span className="mt-2 block font-display text-lg font-extrabold text-ink">{language === "ar" ? ar : en}</span>
