@@ -22,6 +22,18 @@
         }
       })();
     </script>
+    <script>
+      // Capture the install prompt before the app loads, so the floating
+      // download button can always install directly with the system prompt
+      // instead of showing manual steps.
+      window.__alfBaaInstallPrompt = null;
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        window.__alfBaaInstallPrompt = event;
+        window.dispatchEvent(new Event("alfbaa-install-available"));
+      });
+      window.addEventListener("appinstalled", () => { window.__alfBaaInstallPrompt = null; });
+    </script>
     <meta name="theme-color" content="#0b2d59" />
     <title>تعلم اللغة العربية للمبتدئين | ألف باء</title>
     <meta name="description" content="تعلم اللغة العربية للمبتدئين بطريقة تفاعلية: الحروف العربية، كلمات يومية، عبارات مفيدة، ودروس قصيرة وتمارين سهلة لغير الناطقين بالعربية." />
