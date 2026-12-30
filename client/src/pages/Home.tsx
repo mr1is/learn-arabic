@@ -752,7 +752,26 @@ function Home() {
   }), [searchTerm, category, language, learningTarget]);
   const progress = ((quizIndex + (completed ? 1 : 0)) / activeQuizQuestions.length) * 100;
 
-  const switchLanguage = (next: "en" | "ar") => { setLanguage(next); if (typeof window !== "undefined") window.localStorage.setItem("learningLanguage", next); setLearningTarget("opposite"); setQuizIndex(0); setSelectedAnswer(null); setCompleted(false); setCategory(next === "ar" ? "الكل" : "All"); setSelectedLetter(next === "en" ? letters[0] : englishLetters[0]); };
+  const switchLanguage = (next: "en" | "ar") => {
+    if (next === language) return;
+    // Flip lang/dir synchronously, before React paints the new text, and
+    // silence transitions for that one frame: otherwise the new language
+    // first paints in the old direction/font, then mirrors a frame later
+    // while every card animates its colors — the visible stutter.
+    const root = document.documentElement;
+    root.classList.add("lang-switching");
+    root.lang = next;
+    root.dir = next === "ar" ? "rtl" : "ltr";
+    try { window.localStorage.setItem("learningLanguage", next); } catch { /* private mode */ }
+    setLanguage(next);
+    setLearningTarget("opposite");
+    setQuizIndex(0);
+    setSelectedAnswer(null);
+    setCompleted(false);
+    setCategory(next === "ar" ? "الكل" : "All");
+    setSelectedLetter(next === "en" ? letters[0] : englishLetters[0]);
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("lang-switching")));
+  };
   const switchLearningTarget = (target: "opposite" | "arabic" | "english") => { setLearningTarget(target); setCategory(language === "ar" ? "الكل" : "All"); setSelectedLetter(target === "english" || (target === "opposite" && language === "ar") ? englishLetters[0] : letters[0]); setQuizIndex(0); setSelectedAnswer(null); setCompleted(false); };
   // Phone/browser back must return home, not leave the app: the home
   // chooser is the base history entry and exactly one section entry sits
