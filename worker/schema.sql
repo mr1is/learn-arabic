@@ -1,4 +1,4 @@
--- ألف باء — قاعدة D1 (تجهيز فقط، لا تُنشأ موارد حتى يعتمد البشمهندس)
+-- ألف باء — قاعدة D1 learn-arabic (مطبقة 2027-01-01)
 CREATE TABLE IF NOT EXISTS parents (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS parents (
   failed_attempts INTEGER NOT NULL DEFAULT 0,
   locked_until INTEGER NOT NULL DEFAULT 0,
   policy_version TEXT NOT NULL,
+  google_sub TEXT UNIQUE,               -- يُملأ عند تفعيل Google OAuth
   created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS sessions (
@@ -36,3 +37,4 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   window_start INTEGER NOT NULL,
   count INTEGER NOT NULL
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_parents_google_sub ON parents(google_sub);
