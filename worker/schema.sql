@@ -22,6 +22,9 @@ CREATE TABLE IF NOT EXISTS feedback (
   parent_id TEXT REFERENCES parents(id),
   kind TEXT NOT NULL,                   -- hope | end_questions | free | support
   answers TEXT NOT NULL,                -- JSON
+  status TEXT NOT NULL DEFAULT 'new',   -- new | read | done (هجرة 2027-01-01)
+  note TEXT,                            -- ملاحظة رد المدير، لا تُرسل للوالد
+  updated_at INTEGER,
   created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS usage_events (
