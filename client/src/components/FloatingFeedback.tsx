@@ -4,7 +4,8 @@ import { sendFeedback } from "../lib/account";
 /**
  * الزر العائم في ألف باء: سؤال الأمل في البداية، وأسئلتنا وخانة حرة في النهاية،
  * ودعم كل يوم 3 عصراً–8 ليلاً بتوقيت اليمن: الزر أولاً وواتساب الأعمال ثانياً
- * (دون نشر رقم في الكود). موضعه أسفل اليسار عكس زر «تنزيل التطبيق».
+ * (دون نشر رقم في الكود). موضعه عند بداية السطر منطقياً (أسفل اليمين عربياً وأسفل اليسار إنجليزياً)،
+ * عكس زر «تنزيل التطبيق» عند نهاية السطر، فلا يتصادمان في الاتجاهين.
  * يُرسل فعلياً إلى /api/feedback، ولا يحجب المحتوى، وإغلاقه بلمسة واحدة.
  */
 const HOPE_OPTIONS = [
@@ -72,9 +73,9 @@ export default function FloatingFeedback() {
   );
 
   return (
-    <div dir="rtl" className="fixed bottom-4 left-4 z-40">
+    <div className="fixed start-4 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-40">
       {open ? (
-        <section aria-label="رأيك يهمنا" className="max-h-[80dvh] w-80 max-w-[88vw] overflow-y-auto rounded-3xl border bg-card p-4 shadow-xl">
+        <section dir="rtl" aria-label="رأيك يهمنا" className="max-h-[80dvh] w-80 max-w-[88vw] overflow-y-auto rounded-3xl border bg-card p-4 shadow-xl">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-extrabold">💬 رأيك ودعمك</h2>
             <button type="button" onClick={() => setOpen(false)} aria-label="إغلاق" className="rounded-xl border px-2.5 py-1 font-bold">✕</button>
@@ -171,6 +172,7 @@ export default function FloatingFeedback() {
         </section>
       ) : (
         <button
+          dir="rtl"
           type="button"
           onClick={() => { setOpen(true); setSent(null); }}
           aria-label="رأيك ودعمك"
