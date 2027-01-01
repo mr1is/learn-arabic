@@ -7,6 +7,9 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import SignInForm from "./components/SignInForm";
 import RegisterForm from "./components/RegisterForm";
+import FloatingFeedback from "./components/FloatingFeedback";
+import { captureGoogleToken } from "./lib/account";
+import { useEffect } from "react";
 
 
 function Router() {
@@ -28,6 +31,7 @@ function Router() {
 // - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
 
 function App() {
+  useEffect(() => { captureGoogleToken(); }, []);
   return (
     <ErrorBoundary>
       <ThemeProvider
@@ -36,6 +40,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <Router />
+          <FloatingFeedback />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>
