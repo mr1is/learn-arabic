@@ -1,10 +1,13 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { api, POLICY_VERSION, saveSession } from "../lib/account";
+import PolicyText from "./PolicyText";
 
 /**
  * شاشة التسجيل الجديد في ألف باء — بنفس فكرة تسجيل الدخول ودون Apple:
  * «المتابعة مع Google» فقط فوق فاصل «أو»، نموذج حقيقي، وautocomplete
  * الصحيح للتسجيل (email وnew-password)، وموافقة السياسة قبل إنشاء الحساب.
- * المعالجات تُمرَّر من الخارج عند ربط الخلفية.
+ * مربوطة بالخلفية فعلياً، ورمز الاسترجاع يظهر مرة واحدة بوضوح بعد التسجيل،
+ * والسياسة المعروضة كاملة قبل الموافقة ومطابقة للمنفذ.
  */
 export interface RegisterFormProps {
   onEmailRegister?: (name: string, email: string, password: string) => void | Promise<void>;
@@ -13,18 +16,48 @@ export interface RegisterFormProps {
   busy?: boolean;
 }
 
-export default function RegisterForm({ onEmailRegister, onGoogleSignIn, error, busy }: RegisterFormProps) {
+export default function RegisterForm({ onEmailRegister, onGoogleSignIn, error: errorProp, busy: busyProp }: RegisterFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [googleOn, setGoogleOn] = useState<boolean | null>(null);
+  const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
+  const [registered, setRegistered] = useState<{ email: string; password: string; name: string } | null>(null);
+  void onEmailRegister; void onGoogleSignIn; void errorProp; void busyProp;
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    void api<{ google?: boolean }>("/health").then((h) => setGoogleOn(Boolean(h.google))).catch(() => setGoogleOn(false));
+  }, []);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    void onEmailRegister?.(
-      String(data.get("name") ?? ""),
-      String(data.get("email") ?? ""),
-      String(data.get("password") ?? ""),
-    );
+    const name = String(data.get("name") ?? "");
+    const email = String(data.get("email") ?? "");
+    const password = String(data.get("password") ?? "");
+    setBusy(true); setError(null);
+    try {
+      const result = await api<{ recoveryCode: string }>("/register", {
+        name, email, password, policyVersion: POLICY_VERSION,
+      });
+      setRecoveryCode(result.recoveryCode);
+      setRegistered({ email, password, name });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر إنشاء الحساب");
+    } finally { setBusy(false); }
+  }
+
+  async function continueToSite() {
+    if (!registered) return;
+    setBusy(true);
+    try {
+      const result = await api<{ token: string; name: string }>("/login", {
+        email: registered.email, password: registered.password,
+      });
+      saveSession(result.token, result.name);
+    } catch { /* يدخل لاحقاً من شاشة الدخول */ }
+    window.location.href = "/";
   }
 
   return (
@@ -37,12 +70,12 @@ export default function RegisterForm({ onEmailRegister, onGoogleSignIn, error, b
 
         <button
           type="button"
-          onClick={() => void onGoogleSignIn?.()}
-          disabled={busy || !agreed}
+          onClick={() => { if (googleOn && agreed) window.location.href = "/api/auth/google"; }}
+          disabled={busy || !agreed || googleOn !== true}
           className="mt-6 flex w-full items-center justify-center gap-3 rounded-2xl border bg-background px-4 py-3 font-bold transition hover:bg-muted disabled:opacity-60"
         >
           <span aria-hidden className="text-lg font-black">G</span>
-          المتابعة مع Google
+          {googleOn ? "المتابعة مع Google" : "المتابعة مع Google — قريباً"}
         </button>
 
         <div className="my-5 flex items-center gap-3" aria-hidden>
@@ -117,15 +150,32 @@ export default function RegisterForm({ onEmailRegister, onGoogleSignIn, error, b
               className="mt-1 h-5 w-5 shrink-0"
             />
             <span className="text-sm font-bold">
-              أوافق على سياسة الاستخدام والخصوصية، وأفهم أن اختيار عمر طفلي ومساره مسؤوليتي،
-              وأن بيانات الاستخدام المحدودة تُجمع لتحسين الموقع ولا تُباع.
+              أوافق على سياسة الاستخدام والخصوصية التالية، وأفهم أن اختيار عمر طفلي ومساره مسؤوليتي.
             </span>
           </label>
+
+          <details className="mt-3 rounded-2xl bg-muted/60 px-4 py-3">
+            <summary className="cursor-pointer font-extrabold">اقرأ سياسة الاستخدام والخصوصية كاملة</summary>
+            <div className="mt-2"><PolicyText /></div>
+          </details>
 
           {error ? (
             <p role="alert" className="mt-3 rounded-2xl bg-destructive/10 px-4 py-3 font-bold text-destructive">
               {error}
             </p>
+          ) : null}
+
+          {recoveryCode ? (
+            <section role="status" className="mt-4 rounded-2xl border-2 border-dashed p-4 text-center">
+              <h2 className="font-extrabold">🎉 أُنشئ حسابك! احفظ رمز الاسترجاع الآن</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                هذا الرمز يظهر مرة واحدة فقط، وهو طريقك لاستبدال كلمة السر إن نسيتها. اكتبه أو صوّره واحفظه عندك، ولا تشاركه مع أحد.
+              </p>
+              <p dir="ltr" className="mt-3 rounded-2xl bg-muted px-4 py-3 text-2xl font-black tracking-[0.25em]">{recoveryCode}</p>
+              <button type="button" onClick={() => void continueToSite()} disabled={busy} className="mt-4 w-full rounded-2xl bg-primary px-4 py-3 text-lg font-extrabold text-primary-foreground disabled:opacity-60">
+                حفظته، إلى مسار طفلي
+              </button>
+            </section>
           ) : null}
 
           <button
@@ -136,6 +186,9 @@ export default function RegisterForm({ onEmailRegister, onGoogleSignIn, error, b
             {busy ? "جارٍ إنشاء الحساب…" : "إنشاء حسابي المجاني"}
           </button>
         </form>
+        <p className="mt-4 text-center text-sm font-bold">
+          عندك حساب؟ <a href="/signin" className="underline">سجّل دخولك</a>
+        </p>
       </div>
     </main>
   );
