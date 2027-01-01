@@ -9,6 +9,7 @@ import SignInForm from "./components/SignInForm";
 import RegisterForm from "./components/RegisterForm";
 import PrivacyPage from "./components/PrivacyPage";
 import FloatingFeedback from "./components/FloatingFeedback";
+import AdminFeedback from "./components/AdminFeedback";
 import { captureGoogleToken } from "./lib/account";
 import { useEffect } from "react";
 
@@ -20,6 +21,7 @@ function Router() {
       <Route path={"/signin"} component={SignInForm} />
       <Route path={"/register"} component={RegisterForm} />
       <Route path={"/privacy"} component={PrivacyPage} />
+      <Route path={"/admin"} component={AdminFeedback} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />
