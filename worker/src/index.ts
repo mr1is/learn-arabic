@@ -1,9 +1,11 @@
 /**
- * ألف باء — Worker تجهيزي (غير منشور، لا موارد تُنشأ دون اعتماد البشمهندس).
+ * ألف باء — Worker learn-arabic-api (منشور، مربوط بقاعدة D1 learn-arabic).
  * حسابات بريد + كلمة سر 6 أرقام، قفل تصاعدي، رمز استرجاع لمرة واحدة،
- * ردود الزر العائم، وأحداث استخدام مجمعة فقط.
+ * حذف حساب فعلي، ردود الزر العائم، وأحداث استخدام مجمعة فقط.
+ * Google OAuth مجهّز بالكود ويعمل فقط عند ضبط GOOGLE_CLIENT_ID/SECRET
+ * كأسرار Worker؛ دونها يرد بصدق ولا يعرض زراً ميتاً.
  */
-interface Env { DB: D1Database }
+interface Env { DB: D1Database; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string }
 interface D1Database { prepare(sql: string): any; batch(stmts: any[]): Promise<any> }
 
 const enc = new TextEncoder();
@@ -125,6 +127,92 @@ export default {
       await env.DB.prepare("INSERT INTO usage_events (parent_id,event,day,created_at) VALUES (?,?,?,?)")
         .bind(await sessionParent(env, request), event, new Date().toISOString().slice(0, 10), Date.now()).run();
       return json({ ok: true });
+    }
+
+    if ((path === "/" || path === "/health") && request.method === "GET")
+      return json({ ok: true, service: "learn-arabic-api", google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) });
+
+    if (path === "/me" && request.method === "GET") {
+      const parentId = await sessionParent(env, request);
+      if (!parentId) return json({ error: "غير مسجل" }, 401);
+      const parent = await env.DB.prepare("SELECT name,email FROM parents WHERE id=?").bind(parentId).first();
+      return parent ? json({ ok: true, name: parent.name, email: parent.email }) : json({ error: "غير مسجل" }, 401);
+    }
+
+    if (path === "/logout" && request.method === "POST") {
+      const token = (request.headers.get("authorization") ?? "").replace(/^Bearer /, "");
+      if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await sha256(token)).run();
+      return json({ ok: true });
+    }
+
+    if (path === "/delete-account" && request.method === "POST") {
+      const parentId = await sessionParent(env, request);
+      if (!parentId) return json({ error: "غير مسجل" }, 401);
+      const { password } = body as any;
+      const parent = await env.DB.prepare("SELECT * FROM parents WHERE id=?").bind(parentId).first();
+      if (!parent || (await hashSecret(String(password ?? ""), parent.id)) !== parent.password_hash)
+        return json({ error: "كلمة السر غير صحيحة" }, 401);
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM sessions WHERE parent_id=?").bind(parentId),
+        env.DB.prepare("UPDATE feedback SET parent_id=NULL WHERE parent_id=?").bind(parentId),
+        env.DB.prepare("UPDATE usage_events SET parent_id=NULL WHERE parent_id=?").bind(parentId),
+        env.DB.prepare("DELETE FROM parents WHERE id=?").bind(parentId),
+      ]);
+      return json({ ok: true });
+    }
+
+    if (path === "/auth/google" && request.method === "GET") {
+      if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET)
+        return json({ error: "تسجيل Google غير مفعّل بعد" }, 501);
+      const redirectUri = `${url.origin}/api/auth/google/callback`;
+      const state = randomToken(16);
+      const auth = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+      auth.searchParams.set("client_id", env.GOOGLE_CLIENT_ID);
+      auth.searchParams.set("redirect_uri", redirectUri);
+      auth.searchParams.set("response_type", "code");
+      auth.searchParams.set("scope", "openid email profile");
+      auth.searchParams.set("state", state);
+      return new Response(null, { status: 302, headers: { location: auth.toString(),
+        "set-cookie": `alif_google_state=${state}; Path=/api/auth/google; HttpOnly; Secure; SameSite=Lax; Max-Age=600` } });
+    }
+
+    if (path === "/auth/google/callback" && request.method === "GET") {
+      if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET)
+        return json({ error: "تسجيل Google غير مفعّل بعد" }, 501);
+      const code = url.searchParams.get("code") ?? "";
+      const state = url.searchParams.get("state") ?? "";
+      const cookieState = (request.headers.get("cookie") ?? "").match(/alif_google_state=([a-f0-9]+)/)?.[1] ?? "";
+      if (!code || !state || state !== cookieState) return json({ error: "طلب غير صالح" }, 400);
+      const tokenRes = await fetch("https://oauth2.googleapis.com/token", { method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID,
+          client_secret: env.GOOGLE_CLIENT_SECRET, grant_type: "authorization_code",
+          redirect_uri: `${url.origin}/api/auth/google/callback` }) });
+      const tokens: any = await tokenRes.json().catch(() => ({}));
+      if (!tokens.access_token) return json({ error: "تعذر إتمام تسجيل Google" }, 401);
+      const infoRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo",
+        { headers: { authorization: `Bearer ${tokens.access_token}` } });
+      const info: any = await infoRes.json().catch(() => ({}));
+      if (!info.sub || !info.email) return json({ error: "تعذر قراءة حساب Google" }, 401);
+      let parent = await env.DB.prepare("SELECT * FROM parents WHERE google_sub=? OR email=?")
+        .bind(info.sub, String(info.email).toLowerCase()).first();
+      if (!parent) {
+        const id = randomToken(16);
+        await env.DB.prepare(
+          "INSERT INTO parents (id,name,email,password_hash,recovery_hash,policy_version,google_sub,created_at) VALUES (?,?,?,?,?,?,?,?)")
+          .bind(id, info.name ?? "ولي أمر", String(info.email).toLowerCase(),
+            await hashSecret(randomToken(), id), await hashSecret(randomToken(), id),
+            "2026-12-31", info.sub, Date.now()).run();
+        parent = { id };
+      } else if (!parent.google_sub) {
+        await env.DB.prepare("UPDATE parents SET google_sub=? WHERE id=?").bind(info.sub, parent.id).run();
+      }
+      const token = randomToken();
+      await env.DB.prepare("INSERT INTO sessions VALUES (?,?,?,?)")
+        .bind(await sha256(token), parent.id, Date.now() + 30 * 86400_000, Date.now()).run();
+      return new Response(null, { status: 302, headers: {
+        location: `/?google_token=${token}`,
+        "set-cookie": "alif_google_state=; Path=/api/auth/google; HttpOnly; Secure; SameSite=Lax; Max-Age=0" } });
     }
 
     return json({ error: "غير موجود" }, 404);
