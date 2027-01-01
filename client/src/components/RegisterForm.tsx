@@ -119,6 +119,7 @@ export default function RegisterForm({ onEmailRegister, onGoogleSignIn, error: e
               autoComplete="new-password"
               inputMode="numeric"
               pattern="[0-9]{6}"
+              title="6 أرقام فقط"
               minLength={6}
               maxLength={6}
               required
@@ -138,7 +139,7 @@ export default function RegisterForm({ onEmailRegister, onGoogleSignIn, error: e
             </button>
           </div>
           <p id="register-password-hint" className="mt-1 text-sm text-muted-foreground">
-            6 أرقام تختارها وتحفظها عندك، ولا نطلبها منك أبداً
+            6 أرقام فقط تختارها وتحفظها عندك، ولا نطلبها منك أبداً
           </p>
 
           <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl bg-muted/60 px-4 py-3">
