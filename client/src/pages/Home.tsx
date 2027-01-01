@@ -34,6 +34,7 @@ import {
   type PathAction,
 } from "@/components/ParentOnboarding";
 import { useTheme } from "../contexts/ThemeContext";
+import { sendUsage } from "../lib/account";
 
 type VocabularyItem = {
   arabic: string;
@@ -666,6 +667,7 @@ function Home() {
     } catch { /* private mode */ }
   };
   useEffect(() => {
+    if (isParentOnboardingDone()) sendUsage("return_day");
     primeSpeechVoices();
     const onNotice = (event: Event) => setSpeechNotice((event as CustomEvent<string | null>).detail);
     window.addEventListener(SPEECH_NOTICE_EVENT, onNotice);
@@ -774,6 +776,7 @@ function Home() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const goToTab = (tab: SectionTab, label?: string) => {
+    if (tab !== "progress") sendUsage("lesson_start");
     setShowChooser(false);
     setActiveTab(tab);
     if (tab === "letters") setLibraryTab("letters");
@@ -807,6 +810,7 @@ function Home() {
     goToTab(action, action === "letters" ? (language === "ar" ? "الحروف ومخارجها" : "Letters") : (language === "ar" ? "الكلمات والعبارات" : "Words"));
   };
   const finishOnboarding = (profile: ParentProfile) => {
+    sendUsage("setup_done");
     saveParentProfile(profile);
     setParentProfile(profile);
     setShowAll(false);
@@ -825,7 +829,7 @@ function Home() {
   const chooseGameOption = (choice: string) => { if (gameChoice) return; setGameChoice(choice); if (choice === (gameType === "words" ? matchCards[gameIndex].word : matchCards[gameIndex].letter)) setGameScore((current) => current + 1); };
   const nextGameCard = () => { setGameIndex((current) => (current + 1) % matchCards.length); setGameChoice(null); };
   const resetGame = () => { setGameIndex(Math.floor(Math.random() * matchCards.length)); setGameChoice(null); setGameScore(0); };
-  const nextQuestion = () => { if (quizIndex === activeQuizQuestions.length - 1) { setCompleted(true); saveProgress({ bestQuizScore: Math.max(progressData.bestQuizScore, score), quizAttempts: progressData.quizAttempts + 1 }); return; } setQuizIndex((current) => current + 1); setSelectedAnswer(null); };
+  const nextQuestion = () => { if (quizIndex === activeQuizQuestions.length - 1) { sendUsage("lesson_done"); setCompleted(true); saveProgress({ bestQuizScore: Math.max(progressData.bestQuizScore, score), quizAttempts: progressData.quizAttempts + 1 }); return; } setQuizIndex((current) => current + 1); setSelectedAnswer(null); };
   const normalizeForLetter = (text: string) => {
     const stripped = text.replace(/[\u064B-\u0652\u0670]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي");
     return stripped.startsWith("ال") && stripped.length > 3 ? stripped.slice(2) : stripped;
@@ -840,7 +844,7 @@ function Home() {
       <header className="sticky top-0 z-40 border-b border-ink/10 bg-paper/90 backdrop-blur-xl"><div className="container flex h-[74px] items-center justify-between gap-6">
         <button className="flex items-center gap-3 text-right" onClick={goHome} aria-label={language === "ar" ? "العودة إلى الرئيسية" : "Back to home"}><span className="brand-logo"><img className="brand-icon-image" src="/icon-192.png" alt="ألف باء" /><span><span className="brand-wordmark">ألف باء</span><span className="brand-subtitle block" dir="ltr">Arabic for Beginners</span></span></span></button>
         
-        <div className="flex items-center gap-2">{!showChooser && <button type="button" className="home-return-button" onClick={goHome} aria-label={language === "ar" ? "العودة إلى الرئيسية" : "Back to home"}><span aria-hidden="true">🏠</span><span>{language === "ar" ? "الرئيسية" : "Home"}</span></button>}<button type="button" onClick={toggleTheme} className="icon-button" aria-label={language === "ar" ? (theme === "dark" ? "الوضع النهاري" : "الوضع الليلي") : (theme === "dark" ? "Light mode" : "Dark mode")} aria-pressed={theme === "dark"}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button><ShareAppButton language={language} /><div className="language-switch" role="group" aria-label="Choose language"><button onClick={() => switchLanguage("en")} className={language === "en" ? "is-selected" : ""}>EN</button><button onClick={() => switchLanguage("ar")} className={language === "ar" ? "is-selected" : ""}>ع</button></div></div>
+        <div className="flex items-center gap-2">{!showChooser && <button type="button" className="home-return-button" onClick={goHome} aria-label={language === "ar" ? "العودة إلى الرئيسية" : "Back to home"}><span aria-hidden="true">🏠</span><span>{language === "ar" ? "الرئيسية" : "Home"}</span></button>}<button type="button" onClick={toggleTheme} className="icon-button" aria-label={language === "ar" ? (theme === "dark" ? "الوضع النهاري" : "الوضع الليلي") : (theme === "dark" ? "Light mode" : "Dark mode")} aria-pressed={theme === "dark"}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button><ShareAppButton language={language} /><a href="/signin" className="home-return-button" aria-label={language === "ar" ? "حساب الوالدين" : "Parent account"}><span aria-hidden="true">👤</span><span>{language === "ar" ? "حسابي" : "Account"}</span></a><div className="language-switch" role="group" aria-label="Choose language"><button onClick={() => switchLanguage("en")} className={language === "en" ? "is-selected" : ""}>EN</button><button onClick={() => switchLanguage("ar")} className={language === "ar" ? "is-selected" : ""}>ع</button></div></div>
       </div></header>
 
       {speechNotice && <div role="alert" className="container pt-4"><div className="flex items-start justify-between gap-3 rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm font-bold leading-6 text-ink"><span>{language === "ar" ? "تعذّر تشغيل النطق العربي الآن. النطق مدمج في الموقع ولا يحتاج صوتاً عربياً في هاتفك، تحقق من الاتصال وحاول مجدداً." : "Arabic pronunciation could not play just now. It is embedded in this site and needs no Arabic voice on your phone; check your connection and try again."}</span><button className="icon-button shrink-0" onClick={() => setSpeechNotice(null)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={16} /></button></div></div>}
