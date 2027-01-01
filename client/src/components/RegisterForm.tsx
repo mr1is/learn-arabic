@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { api, POLICY_VERSION, saveSession } from "../lib/account";
 import PolicyText from "./PolicyText";
+import GoogleButton from "./GoogleButton";
 
 /**
  * شاشة التسجيل الجديد في ألف باء — بنفس فكرة تسجيل الدخول ودون Apple:
@@ -21,14 +22,9 @@ export default function RegisterForm({ onEmailRegister, onGoogleSignIn, error: e
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [googleOn, setGoogleOn] = useState<boolean | null>(null);
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const [registered, setRegistered] = useState<{ email: string; password: string; name: string } | null>(null);
   void onEmailRegister; void onGoogleSignIn; void errorProp; void busyProp;
-
-  useEffect(() => {
-    void api<{ google?: boolean }>("/health").then((h) => setGoogleOn(Boolean(h.google))).catch(() => setGoogleOn(false));
-  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,15 +64,7 @@ export default function RegisterForm({ onEmailRegister, onGoogleSignIn, error: e
           حساب مجاني لمتابعة مسار طفلك وحفظ تقدمه
         </p>
 
-        <button
-          type="button"
-          onClick={() => { if (googleOn && agreed) window.location.href = "/api/auth/google"; }}
-          disabled={busy || !agreed || googleOn !== true}
-          className="mt-6 flex w-full items-center justify-center gap-3 rounded-2xl border bg-background px-4 py-3 font-bold transition hover:bg-muted disabled:opacity-60"
-        >
-          <span aria-hidden className="text-lg font-black">G</span>
-          {googleOn ? "المتابعة مع Google" : "المتابعة مع Google — قريباً"}
-        </button>
+        <GoogleButton consent={agreed} />
 
         <div className="my-5 flex items-center gap-3" aria-hidden>
           <span className="h-px flex-1 bg-border" />

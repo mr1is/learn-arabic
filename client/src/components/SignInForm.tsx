@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, clearSession, getSavedName, getToken, saveSession } from "../lib/account";
+import GoogleButton from "./GoogleButton";
 
 /**
  * شاشة تسجيل دخول ألف باء — بفكرة NameThatUI وبأمر البشمهندس: بدون Apple.
@@ -7,7 +8,7 @@ import { api, clearSession, getSavedName, getToken, saveSession } from "../lib/a
  * كما هي حتى تملأ مديرات كلمات السر وpasskeys الحقول، وزر عين type="button"
  * حتى لا يُرسل النموذج، و«المتابعة مع Google» فقط فوق فاصل «أو».
  * مربوطة بالخلفية فعلياً: دخول بريد + 6 أرقام، استرجاع برمز يظهر مرة،
- * وزر Google يظهر فقط عند تفعيل OAuth في الخادم وإلا يعرض «قريباً» بصدق.
+ * وزر Google فعلي عبر Google Identity Services دون سرّ عميل.
  */
 export interface SignInFormProps {
   onEmailSignIn?: (email: string, password: string) => void | Promise<void>;
@@ -22,13 +23,11 @@ export default function SignInForm({ onEmailSignIn, onGoogleSignIn, error: error
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"signin" | "recover" | "account">(() => (getToken() ? "account" : "signin"));
   const [name, setName] = useState<string | null>(() => getSavedName());
-  const [googleOn, setGoogleOn] = useState<boolean | null>(null);
   const [newRecoveryCode, setNewRecoveryCode] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   void onEmailSignIn; void onGoogleSignIn; void errorProp; void busyProp;
 
   useEffect(() => {
-    void api<{ google?: boolean }>("/health").then((h) => setGoogleOn(Boolean(h.google))).catch(() => setGoogleOn(false));
     if (getToken()) {
       void api<{ name: string }>("/me")
         .then((me) => { setName(me.name); saveSession(getToken()!, me.name); })
@@ -94,15 +93,7 @@ export default function SignInForm({ onEmailSignIn, onGoogleSignIn, error: error
           سجّل دخولك لمتابعة مسار طفلك من حيث توقفت
         </p>
 
-        <button
-          type="button"
-          onClick={() => { if (googleOn) window.location.href = "/api/auth/google"; }}
-          disabled={busy || googleOn !== true}
-          className="mt-6 flex w-full items-center justify-center gap-3 rounded-2xl border bg-background px-4 py-3 font-bold transition hover:bg-muted disabled:opacity-60"
-        >
-          <span aria-hidden className="text-lg font-black">G</span>
-          {googleOn ? "المتابعة مع Google" : "المتابعة مع Google — قريباً"}
-        </button>
+        <GoogleButton />
 
         <div className="my-5 flex items-center gap-3" aria-hidden>
           <span className="h-px flex-1 bg-border" />
