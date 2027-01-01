@@ -5,12 +5,19 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
+import SignInForm from "./components/SignInForm";
+import RegisterForm from "./components/RegisterForm";
+import FloatingFeedback from "./components/FloatingFeedback";
+import { captureGoogleToken } from "./lib/account";
+import { useEffect } from "react";
 
 
 function Router() {
   return (
     <Switch>
       <Route path={"/"} component={Home} />
+      <Route path={"/signin"} component={SignInForm} />
+      <Route path={"/register"} component={RegisterForm} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />
@@ -24,6 +31,7 @@ function Router() {
 // - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
 
 function App() {
+  useEffect(() => { captureGoogleToken(); }, []);
   return (
     <ErrorBoundary>
       <ThemeProvider
@@ -32,6 +40,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <Router />
+          <FloatingFeedback />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>
