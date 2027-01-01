@@ -135,6 +135,7 @@ export default function SignInForm({ onEmailSignIn, onGoogleSignIn, error: error
               autoComplete="current-password"
               inputMode="numeric"
               pattern="[0-9]{6}"
+              title="6 أرقام فقط"
               minLength={6}
               maxLength={6}
               required
@@ -153,7 +154,7 @@ export default function SignInForm({ onEmailSignIn, onGoogleSignIn, error: error
               <span aria-hidden>{showPassword ? "🙈" : "👁️"}</span>
             </button>
           </div>
-          <p id="signin-password-hint" className="mt-1 text-sm text-muted-foreground">6 أرقام</p>
+          <p id="signin-password-hint" className="mt-1 text-sm text-muted-foreground">6 أرقام فقط</p>
 
           {error ? (
             <p role="alert" className="mt-3 rounded-2xl bg-destructive/10 px-4 py-3 font-bold text-destructive">
@@ -188,7 +189,8 @@ export default function SignInForm({ onEmailSignIn, onGoogleSignIn, error: error
             <label htmlFor="recover-code" className="mb-1 mt-3 block font-bold">رمز الاسترجاع</label>
             <input id="recover-code" name="recoveryCode" type="text" autoComplete="one-time-code" required dir="ltr" className="w-full rounded-2xl border bg-background px-4 py-3 text-left uppercase outline-none focus:ring-2" />
             <label htmlFor="recover-password" className="mb-1 mt-3 block font-bold">كلمة السر الجديدة (6 أرقام)</label>
-            <input id="recover-password" name="newPassword" type="password" autoComplete="new-password" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} required dir="ltr" className="w-full rounded-2xl border bg-background px-4 py-3 text-left outline-none focus:ring-2" />
+            <input id="recover-password" name="newPassword" type="password" autoComplete="new-password" inputMode="numeric" pattern="[0-9]{6}"
+              title="6 أرقام فقط" minLength={6} maxLength={6} required dir="ltr" className="w-full rounded-2xl border bg-background px-4 py-3 text-left outline-none focus:ring-2" />
             <button type="submit" disabled={busy} className="mt-4 w-full rounded-2xl bg-primary px-4 py-3 font-extrabold text-primary-foreground disabled:opacity-60">
               {busy ? "جارٍ الاسترجاع…" : "استبدال كلمة السر"}
             </button>
@@ -207,7 +209,8 @@ export default function SignInForm({ onEmailSignIn, onGoogleSignIn, error: error
             <form onSubmit={handleDelete} className="mt-4 border-t pt-3">
               <label htmlFor="delete-password" className="mb-1 block font-bold">حذف حسابي وبياناتي</label>
               <p className="text-sm text-muted-foreground">أدخل كلمة سرك (6 أرقام) لتأكيد الحذف النهائي.</p>
-              <input id="delete-password" name="password" type="password" autoComplete="current-password" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} required dir="ltr" className="mt-2 w-full rounded-2xl border bg-background px-4 py-3 text-left outline-none focus:ring-2" />
+              <input id="delete-password" name="password" type="password" autoComplete="current-password" inputMode="numeric" pattern="[0-9]{6}"
+              title="6 أرقام فقط" minLength={6} maxLength={6} required dir="ltr" className="mt-2 w-full rounded-2xl border bg-background px-4 py-3 text-left outline-none focus:ring-2" />
               <button type="submit" disabled={busy} className="mt-3 w-full rounded-2xl border border-destructive px-4 py-2 font-extrabold text-destructive disabled:opacity-60">
                 حذف الحساب نهائياً
               </button>
