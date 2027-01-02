@@ -1,7 +1,15 @@
 // ألف باء — يعمل دون نت بعد أول تحميل/تنزيل (بأمر البشمهندس).
 // يخزّن هيكل التطبيق وأصوله والدروس (داخل الحزمة) والأصوات العربية المدمجة.
 // لا تُخزَّن أي بيانات حساب خاصة: طلبات /api شبكة فقط دائماً.
-const CACHE = "alf-baa-shell-v2";
+//
+// إصلاح صوت دون نت (2027-01-02): سابقاً كان تخزين الأصوات الـ155 شرطاً
+// لتفعيل عامل الخدمة، فعلى شبكة ضعيفة أو إغلاق سريع يبقى التخزين ناقصاً
+// بصمت ولا يُعاد أبداً، فيفتح التطبيق دون نت بلا صوت. الآن: يتفعّل العامل
+// فوراً بعد الهيكل، وتُستكمل الأصوات في الخلفية مع إعادة محاولة للفاشل،
+// وتُفحص الاكتمالية عند كل فتح وعودة نت، وتُبلَّغ الصفحة بالتقدم والاكتمال
+// لتعرض مؤشراً واضحاً. وطلبات Range للصوت تُجاب 206 من المخزَّن.
+
+const CACHE = "alf-baa-shell-v3";
 const AUDIO_CACHE = "alf-baa-audio-v5";
 const FONT_CACHE = "alf-baa-fonts-v1";
 const KEEP = [CACHE, AUDIO_CACHE, FONT_CACHE];
@@ -164,7 +172,7 @@ const AUDIO = [
   "/audio/ar/ffbe4e255d0e.mp3?v=5"
 ];
 
-async function precache() {
+async function precacheShell() {
   const cache = await caches.open(CACHE);
   await Promise.allSettled(SHELL.map((url) => cache.add(url)));
   // أصول الحزمة الحالية (JS/CSS) من صفحة البداية نفسها، فتتحدث مع كل نشر.
@@ -173,17 +181,58 @@ async function precache() {
     const assets = [...html.matchAll(/(?:src|href)="([^"]*\/assets\/[^"]+)"/g)].map((m) => m[1]);
     await Promise.allSettled([...new Set(assets)].map((url) => cache.add(url)));
   } catch { /* الهيكل وحده يكفي للفتح، والأصول تُخزَّن عند أول طلب */ }
-  const audio = await caches.open(AUDIO_CACHE);
-  // دفعات صغيرة حتى لا نضغط شبكة ضعيفة، وفشل ملف لا يوقف الباقي.
-  for (let i = 0; i < AUDIO.length; i += 16) {
-    await Promise.allSettled(AUDIO.slice(i, i + 16).map(async (url) => {
-      if (!(await audio.match(url))) await audio.add(url);
-    }));
-  }
+}
+
+async function broadcast(message) {
+  const clients = await self.clients.matchAll({ includeUncontrolled: true, type: "window" });
+  for (const client of clients) client.postMessage(message);
+}
+
+let ensuring = null;
+// يستكمل أي صوت ناقص مع إعادة محاولة، ويبلّغ الصفحة بالتقدم والاكتمال.
+// آمن للتكرار: نداءات متزامنة تشترك في نفس العمل.
+function ensureAudio() {
+  if (ensuring) return ensuring;
+  ensuring = (async () => {
+    const audio = await caches.open(AUDIO_CACHE);
+    const missing = [];
+    let done = 0;
+    for (const url of AUDIO) {
+      if (await audio.match(url, { ignoreSearch: true })) done += 1;
+      else missing.push(url);
+    }
+    await broadcast({ type: "alf-baa-offline", done, total: AUDIO.length, complete: missing.length === 0 });
+    // دفعات صغيرة حتى لا نضغط شبكة ضعيفة، وفشل ملف لا يوقف الباقي
+    // ويُعاد حتى 3 مرات بفاصل متزايد.
+    for (let attempt = 0; attempt < 3 && missing.length; attempt += 1) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+      const stillMissing = [];
+      for (let i = 0; i < missing.length; i += 8) {
+        await Promise.all(missing.slice(i, i + 8).map(async (url) => {
+          try {
+            const res = await fetch(url, { cache: "no-cache" });
+            if (!res.ok) throw new Error(String(res.status));
+            await audio.put(url, res);
+            done += 1;
+          } catch {
+            stillMissing.push(url);
+          }
+        }));
+        await broadcast({ type: "alf-baa-offline", done, total: AUDIO.length, complete: false });
+      }
+      missing.length = 0;
+      missing.push(...stillMissing);
+    }
+    const complete = missing.length === 0;
+    await broadcast({ type: "alf-baa-offline", done, total: AUDIO.length, complete });
+    return complete;
+  })().finally(() => { ensuring = null; });
+  return ensuring;
 }
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(precache().then(() => self.skipWaiting()));
+  // الهيكل فقط شرط التفعيل؛ الأصوات تُستكمل في الخلفية فلا يحبسها ضعف النت.
+  event.waitUntil(precacheShell().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -191,12 +240,40 @@ self.addEventListener("activate", (event) => {
     caches.keys()
       .then((keys) => Promise.all(keys.filter((key) => !KEEP.includes(key)).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
+      .then(() => ensureAudio()),
   );
 });
 
 self.addEventListener("message", (event) => {
   if (event.data === "SKIP_WAITING") self.skipWaiting();
+  if (event.data === "ENSURE_AUDIO") event.waitUntil(ensureAudio());
 });
+
+// رد صوت من المخزَّن مع دعم Range (بعض المتصفحات تطلبه لتشغيل الوسائط،
+// ورد 200 كامل على طلب Range قد يُرفض فيصمت الصوت).
+async function audioResponse(request, cached) {
+  const range = request.headers.get("range");
+  if (!range) return cached;
+  const match = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+  if (!match) return cached;
+  const blob = await cached.clone().blob();
+  const size = blob.size;
+  let start = match[1] === "" ? Math.max(0, size - Number(match[2] || 0)) : Number(match[1]);
+  let end = match[1] === "" || match[2] === "" ? size - 1 : Math.min(Number(match[2]), size - 1);
+  if (start > end || start >= size) {
+    return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}` } });
+  }
+  const slice = blob.slice(start, end + 1, cached.headers.get("content-type") || "audio/mpeg");
+  return new Response(slice, {
+    status: 206,
+    headers: {
+      "content-type": cached.headers.get("content-type") || "audio/mpeg",
+      "content-length": String(slice.size),
+      "content-range": `bytes ${start}-${end}/${size}`,
+      "accept-ranges": "bytes",
+    },
+  });
+}
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
@@ -208,9 +285,9 @@ self.addEventListener("fetch", (event) => {
       fetch(request).catch(() =>
         new Response(
           JSON.stringify({ error: "أنت دون اتصال بالإنترنت الآن 🌐 الدروس والأصوات تعمل دون نت، وهذا الإجراء يحتاج اتصالاً. جرّب مجدداً عند عودة النت." }),
-          { status: 503, headers: { "content-type": "application/json; charset=utf-8" } }
-        )
-      )
+          { status: 503, headers: { "content-type": "application/json; charset=utf-8" } },
+        ),
+      ),
     );
     return;
   }
@@ -226,13 +303,14 @@ self.addEventListener("fetch", (event) => {
           return res;
         }).catch(() => cached);
         return cached || network;
-      })
+      }),
     );
     return;
   }
   if (url.origin !== self.location.origin) return;
 
   // فتح التطبيق/التنقل: الشبكة أولاً للجديد، والمخزَّن عند انقطاع النت.
+  // وكل فتح بالنت فرصة لاستكمال أي صوت ناقص.
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
@@ -240,24 +318,44 @@ self.addEventListener("fetch", (event) => {
           if (res.ok) {
             const copy = res.clone();
             caches.open(CACHE).then((cache) => cache.put("/", copy)).catch(() => undefined);
+            ensureAudio().catch(() => undefined);
           }
           return res;
         })
-        .catch(async () => (await caches.match("/")) || Response.error())
+        .catch(async () => (await caches.match("/")) || Response.error()),
     );
     return;
   }
 
-  // الأصوات والأصول والصور: المخزَّن أولاً (يعمل دون نت) مع تحديث خلفي.
-  const cacheName = url.pathname.startsWith("/audio/") ? AUDIO_CACHE : CACHE;
+  // الأصوات: المخزَّن أولاً (يعمل دون نت) مع دعم Range، والناقص يُجلب
+  // ويُخزَّن، ودون نت يرد 503 واضحاً بدل تعليق صامت.
+  if (url.pathname.startsWith("/audio/")) {
+    event.respondWith(
+      caches.open(AUDIO_CACHE).then(async (cache) => {
+        const cached = await cache.match(request, { ignoreSearch: true });
+        if (cached) return audioResponse(request, cached);
+        try {
+          const res = await fetch(request);
+          if (res.ok) cache.put(url.pathname + "?v=5", res.clone()).catch(() => undefined);
+          return res;
+        } catch {
+          ensureAudio().catch(() => undefined);
+          return new Response("الصوت غير مجهّز دون نت بعد", { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } });
+        }
+      }),
+    );
+    return;
+  }
+
+  // الأصول والصور: المخزَّن أولاً مع تحديث خلفي.
   event.respondWith(
-    caches.open(cacheName).then(async (cache) => {
-      const cached = await cache.match(request, { ignoreSearch: url.pathname.startsWith("/audio/") });
+    caches.open(CACHE).then(async (cache) => {
+      const cached = await cache.match(request);
       const network = fetch(request).then((res) => {
         if (res.ok) cache.put(request, res.clone()).catch(() => undefined);
         return res;
       }).catch(() => cached);
       return cached || network;
-    })
+    }),
   );
 });
