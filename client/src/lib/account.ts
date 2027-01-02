@@ -25,16 +25,24 @@ export function clearSession() {
   } catch { /* private mode */ }
 }
 
+export const OFFLINE_MESSAGE = "أنت دون اتصال بالإنترنت الآن 🌐 الدروس والأصوات تعمل دون نت، وهذا الإجراء يحتاج اتصالاً. جرّب مجدداً عند عودة النت.";
+
 export async function api<T = any>(path: string, body?: unknown, method?: string): Promise<T> {
+  if (typeof navigator !== "undefined" && !navigator.onLine) throw new Error(OFFLINE_MESSAGE);
   const token = getToken();
-  const res = await fetch(`/api${path}`, {
-    method: method ?? (body === undefined ? "GET" : "POST"),
-    headers: {
-      "content-type": "application/json",
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      method: method ?? (body === undefined ? "GET" : "POST"),
+      headers: {
+        "content-type": "application/json",
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new Error(OFFLINE_MESSAGE);
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error((data as any)?.error || "تعذر الاتصال، تحقق من الإنترنت وحاول مجدداً");
   return data as T;

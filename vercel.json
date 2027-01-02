@@ -31,8 +31,19 @@
       "destination": "https://learn-arabic-api.mikhw441.workers.dev/api/:path*"
     },
     {
-      "source": "/((?!api/|assets/|icon-|manifest|sw\\.js|favicon).*)",
+      "source": "/((?!api/|assets/|audio/|icon-|manifest|sw\\.js|favicon).*)",
       "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
     }
   ]
 }
